@@ -1,5 +1,5 @@
-import SalesHours from "@/components/SalesHours";
+import Performance from "@/components/Performance";
 
 export default function Page() {
-  return <SalesHours />;
+  return <Performance />;
 }

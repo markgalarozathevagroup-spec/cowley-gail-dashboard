@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-04
+
+### Changed — Sales & Hours is now Performance (Function Fox timesheets)
+- The `Function Fox Hours` tab now holds one row per timesheet entry (date, client, project, task, person, hours, note, billable, fees). The page was rebuilt around it; the old `Sales by Customer Summary` parser and Sales & Hours page were removed.
+- `GET /api/performance?gran=week|month|quarter|year&period=…` (defaults to the latest complete period) returns summary, previous-period comparison, trend, clients, team, work categories and computed insights. `GET /api/performance/log` serves the paged, searchable activity log.
+- Performance page: weekly / monthly / quarterly / yearly toggle with period picker (weeks run Sunday to Saturday, matching Function Fox reports), executive cards, "Where the hours went", clickable trend chart, "What the numbers say", and Clients / Team / Work Performed / Activity Log tabs with timesheet notes.
+- Profit needs a cost that is not in the sheet: the page shows fees earned per worked hour as the break-even cost, and an optional "Staff cost per hour" box (kept only in the browser) turns it into an estimated profit or loss.
+- Totals are checked against the sheet's own `Total (N rows)` line; the page warns if they differ.
+- Overview now shows year-to-date fees, hours worked and utilization from the same data.
+- The nav item is now "Performance" (same URL, `/sales-hours`).
+
 ## 2026-11-16
 
 ### Added

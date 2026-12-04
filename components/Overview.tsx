@@ -5,7 +5,7 @@ import type { HubspotSummary } from "@/app/api/hubspot/route";
 import type { MailchimpData } from "@/app/api/mailchimp/route";
 import type { GailItem } from "@/lib/docTypes";
 import type { Lead } from "@/lib/leadTypes";
-import type { SalesHoursData } from "@/lib/salesTypes";
+import type { PerformanceData } from "@/lib/perfTypes";
 import { Sparkline } from "@/lib/spark";
 import { BENCHMARKS, EXCLUDED_CAMPAIGN_WORDS, MIN_BEST_CAMPAIGN_SENT } from "@/lib/constants";
 import { fmtDate, fmtHours, fmtInt, fmtMoney, fmtPct } from "@/lib/formatters";
@@ -43,7 +43,7 @@ export default function Overview() {
   const mc = useApi<MailchimpData>("/api/mailchimp", "Mailchimp");
   const hs = useApi<HubspotSummary>("/api/hubspot?summary=1", "Hubspot");
   const leads = useApi<{ leads: Lead[] }>("/api/leads", "Leads");
-  const sales = useApi<SalesHoursData>("/api/sales-hours", "Sales & Hours");
+  const sales = useApi<PerformanceData>("/api/performance?gran=year", "Performance");
   const gail = useApi<{ items: GailItem[] }>("/api/gail-approval", "Gail Approval");
   const cal = useApi<{ items: CalendarItem[] }>("/api/campaign-calendar", "Campaign Calendar");
 
@@ -57,7 +57,7 @@ export default function Overview() {
   const best = m?.campaigns.filter((c) => !isExcluded(c.name) && c.emailsSent >= MIN_BEST_CAMPAIGN_SENT).sort((a, b) => b.openRate - a.openRate)[0];
   const pending = L?.filter((l) => l.status === "Pending Review").length ?? 0;
   const approved = L?.filter((l) => l.status === "Approved").length ?? 0;
-  const topClient = S ? [...S.clients].sort((a, b) => b.qbBilled - a.qbBilled)[0] : null;
+  const topClient = S ? S.clients.find((c) => !c.internal && c.fees > 0) ?? null : null;
 
   // Smart insights: built only from sources that loaded
   const insights: { icon: string; tag: string; body: React.ReactNode }[] = [];
@@ -69,7 +69,7 @@ export default function Overview() {
     insights.push({ icon: "✉️", tag: "Mailchimp", body: <><b>{fmtInt(m.subscribers)}</b> subscribers with an average open rate of <b>{fmtPct(m.avgOpenRate)}</b> and click rate of <b>{fmtPct(m.avgClickRate)}</b>. Your latest campaign opened at <b>{fmtPct(latest.openRate)}</b> ({Math.abs(d).toFixed(2)} pts {d >= 0 ? "above" : "below"} average). Overall average is {Math.abs(dd).toFixed(2)} pts {dd >= 0 ? "above" : "below"} the Mailchimp all-users benchmark.</> });
   }
   if (H) insights.push({ icon: "🧩", tag: "HubSpot", body: <><b>{fmtInt(H.companies)}</b> companies are loaded in CRM with <b>{fmtInt(H.contacts)}</b> contacts.</> });
-  if (S) insights.push({ icon: "💰", tag: "Revenue", body: <><b>{fmtMoney(S.summary.totalRevenueBilled)}</b> billed ({S.qbPeriod}). FunctionFox shows <b>{fmtHours(S.summary.totalTrackedHours)}</b> hours and <b>{fmtMoney(S.summary.trackedFees)}</b> in tracked fees; <b>{fmtMoney(S.summary.unbilledTrackedWork)}</b> of tracked work has no matching QuickBooks billing.</> });
+  if (S) insights.push({ icon: "💰", tag: "Revenue", body: <><b>{fmtMoney(S.summary.fees)}</b> in fees earned from <b>{fmtHours(S.summary.workedHours)}</b> worked hours this year, or <b>{fmtMoney(S.summary.earnedPerWorkedHour)}</b> per hour. Only <b>{fmtPct(S.summary.utilization)}</b> of worked hours were billable; <b>{fmtHours(S.summary.internalHours)}</b> went to Cowley&apos;s own work. See Performance for weekly, monthly and quarterly detail.</> });
   if (L) insights.push({ icon: "🎯", tag: "Leads", body: <><b>{fmtInt(pending)}</b> leads are pending review, <b>{fmtInt(approved)}</b> are approved, and <b>{fmtInt(L.filter((l) => l.rating.toLowerCase() === "hot").length)}</b> are rated Hot.</> });
   if (G) {
     const n = G.filter((i) => i.status === "Needs Gail").length;
@@ -100,7 +100,7 @@ export default function Overview() {
 
       <div className="grid4">
         <StatCard icon="👥" label="Total Subscribers" api={mc} pick={(d) => fmtInt(d.subscribers)} note={(d) => d.audience} />
-        <StatCard icon="💵" label="Revenue Billed" api={sales} pick={(d) => fmtMoney(d.summary.totalRevenueBilled)} note={(d) => `QuickBooks, ${d.qbPeriod}`} />
+        <StatCard icon="💵" label="Fees Earned" api={sales} pick={(d) => fmtMoney(d.summary.fees)} note={(d) => `Function Fox, ${fmtDate(d.meta.dataFrom)} to ${fmtDate(d.meta.dataTo)}`} />
         <StatCard icon="📝" label="Leads Pending" api={leads} pick={(d) => fmtInt(d.leads.filter((l) => l.status === "Pending Review").length)} note={() => "Awaiting Gail's review"} />
         <StatCard icon="✅" label="Leads Approved" api={leads} pick={(d) => fmtInt(d.leads.filter((l) => l.status === "Approved").length)} note={(d) => `${fmtInt(d.leads.filter((l) => l.status === "Not Approved").length)} not approved`} />
       </div>
@@ -110,7 +110,7 @@ export default function Overview() {
         <StatCard icon="🖱️" label="Avg Click Rate" api={mc} pick={(d) => fmtPct(d.avgClickRate)} note={() => "All campaigns"}
           spark={(d) => <Sparkline data={[...d.campaigns].sort((a, b) => a.date.localeCompare(b.date)).map((c) => c.clickRate)} color="#f27b5c" />} />
         <StatCard icon="🧩" label="HubSpot Companies" api={hs} pick={(d) => fmtInt(d.companies)} note={(d) => `${fmtInt(d.contacts)} contacts`} />
-        <StatCard icon="⏱️" label="Function Fox" api={sales} pick={(d) => `${fmtHours(d.summary.totalTrackedHours)} hrs`} note={(d) => `${fmtMoney(d.summary.trackedFees)} total fees`} />
+        <StatCard icon="⏱️" label="Hours Worked" api={sales} pick={(d) => `${fmtHours(d.summary.workedHours)} hrs`} note={(d) => `${fmtPct(d.summary.utilization)} billable, ${fmtMoney(d.summary.earnedPerWorkedHour)} earned per hour`} />
       </div>
 
       <div className="two-col">
@@ -129,9 +129,9 @@ export default function Overview() {
           <div className="sec-h" style={{ margin: "0 0 12px" }}><h2>Key Highlights</h2><span className="hint">Top items at a glance</span></div>
           <div className="high-list">
             {best && <div className="high-item"><div className="high-lbl">Best Campaign</div><div className="high-main">{best.name}</div><div className="high-sub">{fmtDate(best.date)} · {fmtPct(best.openRate)} open rate · {fmtInt(best.clicks)} clicks</div></div>}
-            {topClient && <div className="high-item"><div className="high-lbl">Top Revenue Customer</div><div className="high-main">{topClient.name}</div><div className="high-sub">{fmtMoney(topClient.qbBilled)} billed</div></div>}
+            {topClient && <div className="high-item"><div className="high-lbl">Top Revenue Customer</div><div className="high-main">{topClient.name}</div><div className="high-sub">{fmtMoney(topClient.fees)} in fees, {fmtHours(topClient.hours)} hours</div></div>}
             {L && <div className="high-item"><div className="high-lbl">Lead Review Queue</div><div className="high-main"><span className="chip">{fmtInt(pending)} pending</span><span className="chip">{fmtInt(approved)} approved</span></div><div className="high-sub">Review pending leads first, then move approved leads into outreach.</div></div>}
-            {S && <div className="high-item"><div className="high-lbl">Function Fox Summary</div><div className="high-main">{fmtHours(S.summary.totalTrackedHours)} hours logged</div><div className="high-sub">{fmtMoney(S.summary.trackedFees)} total fees recorded.</div></div>}
+            {S && <div className="high-item"><div className="high-lbl">Function Fox Summary</div><div className="high-main">{fmtHours(S.summary.hours)} hours logged</div><div className="high-sub">{fmtMoney(S.summary.fees)} in fees across {fmtInt(S.summary.billingClients)} billed clients.</div></div>}
             {!best && !topClient && !L && !S && <p className="hint">{loading ? "Loading…" : "No highlights available."}</p>}
           </div>
         </div>
