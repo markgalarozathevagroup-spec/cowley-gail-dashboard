@@ -36,13 +36,19 @@ function Delta({ value, base }: { value: number; base: number }) {
 }
 
 function Body({ data }: { data: MailchimpData }) {
-  const [year, setYear] = useState("");
-  const [month, setMonth] = useState("");
+  // The filter opens on the current month and year (read once when the page loads, so a refresh resets it).
+  const [now] = useState(() => new Date());
+  const [year, setYear] = useState(() => String(now.getFullYear()));
+  const [month, setMonth] = useState(() => String(now.getMonth() + 1).padStart(2, "0"));
   const [q, setQ] = useState("");
   const [sortKey, setSortKey] = useState<SortKey>("date");
   const [dir, setDir] = useState<"desc" | "asc">("desc");
 
-  const years = useMemo(() => [...new Set(data.campaigns.map((c) => c.date.slice(0, 4)))].sort().reverse(), [data.campaigns]);
+  const currentYear = String(now.getFullYear());
+  const years = useMemo(
+    () => [...new Set([currentYear, ...data.campaigns.map((c) => c.date.slice(0, 4))])].sort().reverse(),
+    [data.campaigns, currentYear],
+  );
   const filtered = useMemo(
     () => data.campaigns.filter((c) => (!year || c.date.slice(0, 4) === year) && (!month || c.date.slice(5, 7) === month)),
     [data.campaigns, year, month],

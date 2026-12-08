@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-08
+
+### Changed
+- Mailchimp campaign filter now opens on the current month and year (reset on every refresh or page open). "Reset" still clears it to All Years / All Months. The current year is always listed even if no campaigns have been sent in it yet.
+
 ## 2026-12-04
 
 ### Changed — Sales & Hours is now Performance (Function Fox timesheets)
