@@ -1,6 +1,7 @@
 import { readTab } from "@/lib/googleSheets";
 import { SHEET_TABS } from "@/lib/constants";
 import { ok, fail } from "@/lib/api";
+import { fetchMailchimp, mailchimpConfigured } from "@/lib/mailchimp";
 import { parseNumber, parsePercent, toIsoDate } from "@/lib/formatters";
 
 export interface Campaign {
@@ -27,6 +28,15 @@ export interface MailchimpData {
 }
 
 export async function GET() {
+  // Live from the Mailchimp API when a key is configured; otherwise the Google Sheet tab.
+  if (mailchimpConfigured()) {
+    try {
+      return ok(await fetchMailchimp());
+    } catch (e) {
+      console.error("[api/mailchimp] live fetch failed", e);
+      return fail("Unable to load Mailchimp data from Mailchimp.", 502);
+    }
+  }
   try {
     const rows = await readTab(SHEET_TABS.mailchimp);
     const metrics = new Map<string, string>();

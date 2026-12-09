@@ -10,6 +10,15 @@ GOOGLE_SERVICE_ACCOUNT_EMAIL=...@...iam.gserviceaccount.com
 GOOGLE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"
 ```
 
+### Mailchimp (live data)
+
+```
+MAILCHIMP_API_KEY=xxxxxxxxxxxxxxxx-us21      # Mailchimp > Account > Extras > API keys
+MAILCHIMP_AUDIENCE_ID=...                    # optional; defaults to the largest audience
+```
+
+When `MAILCHIMP_API_KEY` is set, `/api/mailchimp` reads audience stats and campaign reports directly from the Mailchimp API (cached 5 minutes). Without it, it falls back to the `Mailchimp` Google Sheet tab.
+
 Put them in `.env.local` (git-ignored). Never prefix with `NEXT_PUBLIC_`.
 
 ## Google Cloud setup
