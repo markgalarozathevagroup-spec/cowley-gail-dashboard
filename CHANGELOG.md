@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-09 (b)
+
+### Added
+- Mailchimp: "‹ Prev" / "Next ›" buttons beside the Year and Month filters step through campaigns one month at a time (across year boundaries). They stop at the first month with campaigns and at the current month; from All Months they step relative to the current month.
+
 ## 2026-12-09
 
 ### Changed — Mailchimp now live from the Mailchimp API
