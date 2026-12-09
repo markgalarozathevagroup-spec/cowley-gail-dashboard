@@ -4,6 +4,7 @@
 
 ### Changed — Mailchimp now live from the Mailchimp API
 - New `lib/mailchimp.ts` reads the audience (subscribers, unsubscribes, cleaned, average rates) and every sent campaign's report from the Mailchimp Marketing API, returning the same shape the page already uses. Cached for 5 minutes.
+- Footer now reads "Live data: Mailchimp, HubSpot & Google Sheets".
 - Enabled by the `MAILCHIMP_API_KEY` env var (optional `MAILCHIMP_AUDIENCE_ID`); with no key the page keeps reading the Google Sheet tab.
 
 ## 2026-12-08
