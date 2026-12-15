@@ -1,7 +1,7 @@
 import { INTERNAL_CLIENT_PATTERN, STANDARD_RATE } from "./constants";
 import { toIsoDate } from "./formatters";
 import type {
-  ClientRow, Entry, RevenueClient, RevenueGroup, RevenueSplit, Gran, Insight, Metrics, NoteItem, PerformanceData, PeriodInfo, TeamRow, TrendPoint, WorkRow,
+  ClientRow, ClientStatus, Entry, QuickBooksCompare, QuickBooksData, RevenueClient, RevenueGroup, RevenueSplit, Gran, Insight, Metrics, NoteItem, PerformanceData, PeriodInfo, TeamRow, TrendPoint, WorkRow,
 } from "./perfTypes";
 
 /* ---------- parsing ---------- */
@@ -350,35 +350,113 @@ export function resolvePeriod(buckets: Bucket[], requested?: string): { idx: num
   return { idx: buckets.length - 1 };
 }
 
-function revenueSplit(entries: Entry[], cur: Bucket, prevB: Bucket | null): RevenueSplit {
-  const billed = (es: Entry[]) => {
-    const m = new Map<string, number>();
-    for (const e of es) if (!e.internal && !e.timeOff) m.set(e.client, (m.get(e.client) ?? 0) + e.fees);
-    for (const [k, v] of m) if (!(v > 0)) m.delete(k);
-    return m;
-  };
-  const now = billed(cur.entries);
-  const prev = prevB ? billed(prevB.entries) : new Map<string, number>();
-  const first = new Map<string, string>();
-  for (const e of entries) if (!e.internal && !e.timeOff && e.fees > 0) { const f = first.get(e.client); if (!f || e.date < f) first.set(e.client, e.date); }
-  const hasHistory = entries.some((e) => e.date < cur.start);
-  const group = (rows: RevenueClient[]): RevenueGroup => {
-    rows.sort((a, b) => b.fees - a.fees);
-    return { clients: rows.length, fees: r2(rows.reduce((s, r) => s + r.fees, 0)), rows };
-  };
-  const current: RevenueClient[] = [], fresh: RevenueClient[] = [], lost: RevenueClient[] = [];
-  for (const [name, f] of now) {
-    const fb = first.get(name) ?? null;
-    const row = { name, fees: r2(f), prevFees: r2(prev.get(name) ?? 0), firstBilled: fb };
-    if (hasHistory && fb !== null && fb >= cur.start) fresh.push(row); else current.push(row);
+/* ---------- QuickBooks ---------- */
+
+const MONTHS: Record<string, string> = { jan: "01", feb: "02", mar: "03", apr: "04", may: "05", jun: "06", jul: "07", aug: "08", sep: "09", oct: "10", nov: "11", dec: "12" };
+
+/** Parse the "Sales by Customer Summary" tab: a title row with the date range, then Customer / Total rows. */
+export function parseQuickBooks(rows: string[][]): QuickBooksData {
+  const num = (v: unknown) => parseFloat(String(v ?? "").replace(/[$,\s]/g, "")) || 0;
+  const label = String(rows[0]?.[1] ?? "").trim();
+  const m = label.match(/([A-Za-z]{3})\w*\s+(\d{1,2})\s*-\s*([A-Za-z]{3})\w*\s+(\d{1,2}),\s*(\d{4})/);
+  if (!m) throw new Error("The QuickBooks tab has no date range in its header.");
+  const y = m[5];
+  const from = `${y}-${MONTHS[m[1].toLowerCase()] ?? "01"}-${m[2].padStart(2, "0")}`;
+  const to = `${y}-${MONTHS[m[3].toLowerCase()] ?? "12"}-${m[4].padStart(2, "0")}`;
+  const clients = rows.slice(1).filter((r) => r[0] && !/^total/i.test(String(r[0]).trim())).map((r) => ({ name: String(r[0]).trim(), amount: r2(num(r[1])) }));
+  return { label, from, to, total: r2(clients.reduce((s, c) => s + c.amount, 0)), clients };
+}
+
+const ALIASES: Record<string, string> = { rms: "researchmarketingstrategies", youngfranklintactair: "yftactair" };
+/** Name key that matches the spelling differences between QuickBooks and Function Fox. */
+export function clientKey(raw: string): string {
+  const k = raw.toLowerCase().replace(/&/g, "and").replace(/^\d+-/, "").replace(/\bsaint\b/g, "st").replace(/\bthe\b/g, "").replace(/\b(community|ctr|center|residential|services|and)\b/g, "").replace(/[^a-z0-9]/g, "").replace(/(inc|llc|pc|co|corp|llp)$/g, "");
+  return ALIASES[k] ?? k;
+}
+
+function quickBooksCompare(entries: Entry[], qb: QuickBooksData): QuickBooksCompare {
+  const ff = new Map<string, { name: string; fees: number }>();
+  for (const e of entries) {
+    if (e.internal || e.date > qb.to) continue;
+    const k = clientKey(e.client);
+    const o = ff.get(k) ?? { name: e.client, fees: 0 };
+    o.fees += e.fees;
+    ff.set(k, o);
   }
-  for (const [name, f] of prev) if (!now.has(name)) lost.push({ name, fees: r2(f), prevFees: r2(f), firstBilled: first.get(name) ?? null });
-  return { current: group(current), newBusiness: group(fresh), lost: group(lost), hasHistory, prevLabel: prevB ? prevB.label : null, prevFees: prevB ? r2([...prev.values()].reduce((s, v) => s + v, 0)) : null };
+  const rows: QuickBooksCompare["rows"] = [];
+  let qbOnlyN = 0, qbOnlyAmt = 0;
+  const seen = new Set<string>();
+  for (const c of qb.clients) {
+    const k = clientKey(c.name);
+    const f = ff.get(k);
+    if (!f) { qbOnlyN++; qbOnlyAmt += c.amount; continue; }
+    if (seen.has(k)) { const r = rows.find((x) => clientKey(x.name) === k); if (r) { r.invoiced = r2(r.invoiced + c.amount); r.gap = r2(r.invoiced - r.ffFees); } continue; }
+    seen.add(k);
+    rows.push({ name: f.name, invoiced: c.amount, ffFees: r2(f.fees), gap: r2(c.amount - f.fees) });
+  }
+  let ffOnlyN = 0, ffOnlyAmt = 0, ffTotal = 0;
+  for (const [k, f] of ff) { ffTotal += f.fees; if (!seen.has(k) && f.fees > 0) { ffOnlyN++; ffOnlyAmt += f.fees; } }
+  rows.sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap));
+  return {
+    label: qb.label, from: qb.from, to: qb.to, invoiced: qb.total, ffFees: r2(ffTotal), gap: r2(qb.total - ffTotal),
+    qbOnly: { clients: qbOnlyN, amount: r2(qbOnlyAmt) }, ffOnly: { clients: ffOnlyN, amount: r2(ffOnlyAmt) }, rows,
+  };
+}
+
+/* ---------- client status ---------- */
+
+export const CURRENT_DAYS = 60;
+export const LOST_DAYS = 90;
+export const NEW_AFTER = "2026-02-01"; // first time logged after January
+
+const dayDiff = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
+
+/**
+ * Status of every client as of the latest timesheet date.
+ *  - Lost: no time logged in 90+ days.
+ *  - New business: first time logged after January and no 2024/2025 project codes.
+ *  - Current: time logged in the last 60 days.
+ *  - Slowing: last logged 61 to 90 days ago (not yet lost).
+ */
+function revenueSplit(entries: Entry[], cur: Bucket, qb: QuickBooksData | null): RevenueSplit {
+  const asOf = entries.reduce((m, e) => (e.date > m ? e.date : m), "0000-00-00");
+  type Acc = { first: string; last: string; fees: number; periodFees: number; oldCode: boolean };
+  const by = new Map<string, Acc>();
+  for (const e of entries) {
+    if (e.internal) continue;
+    const a = by.get(e.client) ?? { first: "9999-99-99", last: "0000-00-00", fees: 0, periodFees: 0, oldCode: false };
+    if (e.hours > 0 && !e.timeOff) { if (e.date < a.first) a.first = e.date; if (e.date > a.last) a.last = e.date; }
+    a.fees += e.fees;
+    if (/2024|2025/.test(e.project)) a.oldCode = true;
+    by.set(e.client, a);
+  }
+  for (const e of cur.entries) if (!e.internal) { const a = by.get(e.client); if (a) a.periodFees += e.fees; }
+  const qbByKey = new Map<string, number>();
+  if (qb) for (const c of qb.clients) qbByKey.set(clientKey(c.name), (qbByKey.get(clientKey(c.name)) ?? 0) + c.amount);
+  const groups: Record<ClientStatus, RevenueClient[]> = { current: [], newBusiness: [], slowing: [], lost: [] };
+  for (const [name, a] of by) {
+    if (a.last === "0000-00-00") continue; // no client time at all
+    const daysSince = dayDiff(a.last, asOf);
+    const status: ClientStatus = daysSince > LOST_DAYS ? "lost" : a.first >= NEW_AFTER && !a.oldCode ? "newBusiness" : daysSince <= CURRENT_DAYS ? "current" : "slowing";
+    const inv = qbByKey.get(clientKey(name));
+    groups[status].push({ name, status, firstLogged: a.first, lastLogged: a.last, daysSince, fees: r2(a.fees), periodFees: r2(a.periodFees), invoiced: qb ? (inv === undefined ? null : r2(inv)) : null });
+  }
+  const group = (rows: RevenueClient[], lostSort = false): RevenueGroup => {
+    rows.sort((x, y) => y.fees - x.fees || (lostSort ? x.daysSince - y.daysSince : 0));
+    return {
+      clients: rows.length,
+      fees: r2(rows.reduce((s, r) => s + r.fees, 0)),
+      periodFees: r2(rows.reduce((s, r) => s + r.periodFees, 0)),
+      invoiced: qb ? r2(rows.reduce((s, r) => s + (r.invoiced ?? 0), 0)) : null,
+      rows,
+    };
+  };
+  return { asOf, current: group(groups.current), newBusiness: group(groups.newBusiness), slowing: group(groups.slowing), lost: group(groups.lost, true), rules: { currentDays: CURRENT_DAYS, lostDays: LOST_DAYS, newAfter: NEW_AFTER } };
 }
 
 const TREND_MAX: Record<Gran, number> = { week: 26, month: 24, quarter: 12, year: 10 };
 
-export function buildPerformance(parsed: ParsedSheet, gran: Gran, requested?: string): PerformanceData {
+export function buildPerformance(parsed: ParsedSheet, gran: Gran, requested?: string, qb: QuickBooksData | null = null): PerformanceData {
   const { entries } = parsed;
   if (!entries.length) throw new Error("The Function Fox Hours tab has no timesheet entries.");
   const dates = entries.map((e) => e.date).sort();
@@ -431,7 +509,8 @@ export function buildPerformance(parsed: ParsedSheet, gran: Gran, requested?: st
     clients,
     team: teamRows(cur.entries),
     work: workRows(cur.entries),
-    revenue: revenueSplit(entries, cur, prevB),
+    revenue: revenueSplit(entries, cur, qb),
+    quickbooks: qb ? quickBooksCompare(entries, qb) : null,
     insights: buildInsights({ S, P, Y, clients, quiet, label: cur.label, prevLabel: prevB ? prevB.label : null, inProgress: cur.inProgress, skipped: parsed.skippedRows }),
   };
 }

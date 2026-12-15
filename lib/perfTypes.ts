@@ -108,28 +108,58 @@ export interface PeriodInfo {
   inProgress: boolean;
 }
 
+export type ClientStatus = "current" | "newBusiness" | "slowing" | "lost";
+
 export interface RevenueClient {
   name: string;
-  fees: number; // fees this period (for lost clients: fees they paid last period)
-  prevFees: number; // fees in the previous period
-  firstBilled: string | null; // YYYY-MM-DD of the client's first fee in the data
+  status: ClientStatus;
+  firstLogged: string; // YYYY-MM-DD, first client time in the data
+  lastLogged: string; // YYYY-MM-DD, most recent client time
+  daysSince: number; // days between lastLogged and the latest date in the data
+  fees: number; // Function Fox fees, whole year to date
+  periodFees: number; // Function Fox fees in the selected period
+  invoiced: number | null; // QuickBooks sales; null when there is no QuickBooks data or no match
 }
 
 export interface RevenueGroup {
   clients: number;
   fees: number;
+  periodFees: number;
+  invoiced: number | null;
   rows: RevenueClient[];
 }
 
-/** Revenue split into clients we already had, brand-new clients, and clients who stopped. */
+/** Clients grouped by how recently and when they started logging time. */
 export interface RevenueSplit {
-  current: RevenueGroup; // billed this period and in an earlier period
-  newBusiness: RevenueGroup; // billed this period, never billed before
-  lost: RevenueGroup; // billed last period, nothing this period (fees = last period's)
-  prevLabel: string | null;
-  prevFees: number | null;
-  /** false when the period starts at the first day of the data, so new clients cannot be told apart from existing ones. */
-  hasHistory: boolean;
+  asOf: string; // latest date in the timesheet data
+  current: RevenueGroup;
+  newBusiness: RevenueGroup;
+  slowing: RevenueGroup;
+  lost: RevenueGroup;
+  rules: { currentDays: number; lostDays: number; newAfter: string };
+}
+
+/** Raw QuickBooks "Sales by Customer Summary" figures. */
+export interface QuickBooksData {
+  label: string; // e.g. "Jan 1 - Nov 19, 2026"
+  from: string; // YYYY-MM-DD
+  to: string; // YYYY-MM-DD
+  total: number;
+  clients: { name: string; amount: number }[];
+}
+
+export interface QuickBooksCompare {
+  label: string;
+  from: string;
+  to: string;
+  invoiced: number; // QuickBooks total
+  ffFees: number; // Function Fox fees for the same dates
+  gap: number; // invoiced - ffFees
+  /** QuickBooks customers with no matching Function Fox client. */
+  qbOnly: { clients: number; amount: number };
+  /** Function Fox clients with fees but no QuickBooks sales. */
+  ffOnly: { clients: number; amount: number };
+  rows: { name: string; invoiced: number; ffFees: number; gap: number }[]; // matched clients, largest |gap| first
 }
 
 export interface PerformanceData {
@@ -155,6 +185,7 @@ export interface PerformanceData {
   work: WorkRow[];
   insights: Insight[];
   revenue: RevenueSplit;
+  quickbooks: QuickBooksCompare | null;
 }
 
 export interface LogRow {

@@ -385,48 +385,78 @@ function Log({ gran, period, client, onClient }: { gran: Gran; period: string; c
 }
 
 
+type GroupKey = "current" | "newBusiness" | "slowing" | "lost";
+
 function RevenueSplitPanel({ data }: { data: PerformanceData }) {
-  const { revenue: r, meta } = data;
-  const [open, setOpen] = useState<"current" | "newBusiness" | "lost" | null>(null);
-  const total = r.current.fees + r.newBusiness.fees;
-  const pct = (n: number) => (total > 0 ? (n / total) * 100 : 0);
-  const cols: { key: "current" | "newBusiness" | "lost"; title: string; cls: string; g: RevenueGroup; sub: string }[] = [
-    { key: "current", title: "Current clients", cls: "navy", g: r.current, sub: `${pc(pct(r.current.fees))} of ${meta.period.label} fees` },
-    { key: "newBusiness", title: "New business", cls: "good", g: r.newBusiness, sub: r.hasHistory ? `${pc(pct(r.newBusiness.fees))} of fees, first billed this period` : "No earlier data to compare" },
-    { key: "lost", title: "Lost clients", cls: "bad", g: r.lost, sub: r.prevLabel ? `Billed in ${r.prevLabel}, nothing in ${meta.period.label}` : "No earlier period to compare" },
+  const { revenue: r, quickbooks: qb, meta } = data;
+  const [open, setOpen] = useState<GroupKey | null>(null);
+  const [showQb, setShowQb] = useState(false);
+  const cols: { key: GroupKey; title: string; cls: string; g: RevenueGroup; rule: string }[] = [
+    { key: "current", title: "Current clients", cls: "navy", g: r.current, rule: `time logged in the last ${r.rules.currentDays} days` },
+    { key: "newBusiness", title: "New business", cls: "good", g: r.newBusiness, rule: `first time logged after January, no 2024/2025 project codes` },
+    { key: "slowing", title: "Slowing", cls: "warn", g: r.slowing, rule: `last logged ${r.rules.currentDays + 1} to ${r.rules.lostDays} days ago` },
+    { key: "lost", title: "Lost or lapsed", cls: "bad", g: r.lost, rule: `no time logged in ${r.rules.lostDays}+ days` },
   ];
-  const net = r.prevFees === null ? null : total - r.prevFees;
+  const total = cols.reduce((s, c) => s + c.g.fees, 0);
+  const pct = (n: number) => (total > 0 ? `${((n / total) * 100).toFixed(0)}%` : "0%");
+  const opened = open ? cols.find((c) => c.key === open)! : null;
   return (
     <div className="panel" style={{ marginTop: 14 }}>
       <div className="sec-h" style={{ margin: "0 0 10px" }}>
         <h2>Revenue by Client Type</h2>
-        <span className="hint">{usd(total)} earned in {meta.period.label}{net !== null && r.prevLabel ? ` · ${net >= 0 ? "up" : "down"} ${usd(Math.abs(net))} vs ${r.prevLabel} (${usd(r.prevFees ?? 0)})` : ""}</span>
+        <span className="hint">Status as of {fmtDate(r.asOf)} (latest timesheet). Fees are for the whole year; the period figure is for {meta.period.label}.</span>
       </div>
-      <div className="grid4" style={{ marginTop: 0, gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
+
+      {qb ? (
+        <>
+          <div className="grid4" style={{ marginTop: 0, gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
+            <div className="exec-card navy"><div className="exec-lbl">Function Fox fees (time billed)</div><div className="exec-val">{usd(qb.ffFees)}</div><div className="exec-sub">Hours × rate, {fmtDate(qb.from)} to {fmtDate(qb.to)}</div></div>
+            <div className="exec-card good"><div className="exec-lbl">QuickBooks revenue (invoiced)</div><div className="exec-val">{usd(qb.invoiced)}</div><div className="exec-sub">Sales by Customer Summary, same dates</div></div>
+            <div className="exec-card"><div className="exec-lbl">Invoiced beyond timesheet fees</div><div className="exec-val">{usd(qb.gap)}</div><div className="exec-sub">Fixed-fee, retainer and project billing, minus time not invoiced</div></div>
+          </div>
+          <p className="hint" style={{ margin: "8px 2px 0" }}>
+            {fmtInt(qb.qbOnly.clients)} QuickBooks customers ({usd(qb.qbOnly.amount)}) have no Function Fox time; {fmtInt(qb.ffOnly.clients)} Function Fox clients ({usd(qb.ffOnly.amount)}) have no QuickBooks sales.{" "}
+            <button type="button" className="link-btn" style={{ background: "none", border: 0, padding: 0, color: "var(--accent, #1a6b7a)", cursor: "pointer", font: "inherit", textDecoration: "underline" }} onClick={() => setShowQb(!showQb)}>{showQb ? "Hide client comparison" : "Compare by client"}</button>
+          </p>
+          {showQb && (
+            <div className="table-wrap" style={{ marginTop: 8 }}>
+              <table className="stable">
+                <thead><tr><th>Client</th><th className="num">Function Fox fees</th><th className="num">QuickBooks invoiced</th><th className="num">Difference</th></tr></thead>
+                <tbody>
+                  {qb.rows.map((x) => <tr key={x.name}><td>{x.name}</td><td className="num">{usd(x.ffFees)}</td><td className="num">{usd(x.invoiced)}</td><td className="num">{x.gap > 0 ? "+" : ""}{usd(x.gap)}</td></tr>)}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      ) : (
+        <p className="hint" style={{ margin: "0 2px 8px" }}>QuickBooks revenue is unavailable right now (the Sales by Customer Summary tab could not be read), so only Function Fox fees are shown.</p>
+      )}
+
+      <div className="grid4" style={{ marginTop: 12 }}>
         {cols.map((c) => (
           <button key={c.key} type="button" className={`exec-card ${c.cls}`} style={{ textAlign: "left", cursor: "pointer", font: "inherit" }} aria-expanded={open === c.key} onClick={() => setOpen(open === c.key ? null : c.key)}>
             <div className="exec-lbl">{c.title}</div>
-            <div className="exec-val">{c.key === "lost" && c.g.fees > 0 ? "-" : ""}{usd(c.g.fees)}</div>
-            <div className="exec-sub">{fmtInt(c.g.clients)} client{c.g.clients === 1 ? "" : "s"} · {c.sub}</div>
+            <div className="exec-val">{usd(c.g.fees)}</div>
+            <div className="exec-sub">{fmtInt(c.g.clients)} client{c.g.clients === 1 ? "" : "s"} · {pct(c.g.fees)} of fees · {usd(c.g.periodFees)} in {meta.period.label}{c.g.invoiced !== null ? ` · QuickBooks ${usd(c.g.invoiced)}` : ""}</div>
           </button>
         ))}
       </div>
-      {open && (
+      {opened && (
         <div className="table-wrap" style={{ marginTop: 10 }}>
           <table className="stable">
-            <thead><tr><th>Client</th><th className="num">{open === "lost" ? `${r.prevLabel ?? "Last period"} fees` : "Fees"}</th>{open === "current" && <th className="num">{r.prevLabel ?? "Previous"}</th>}<th>First billed</th></tr></thead>
+            <thead><tr><th>Client</th><th>First logged</th><th>Last logged</th><th className="num">Days ago</th><th className="num">Fees (year)</th><th className="num">{meta.period.label}</th>{qb && <th className="num">QuickBooks</th>}</tr></thead>
             <tbody>
-              {r[open].rows.length === 0 && <tr><td colSpan={4} className="empty">None for this period.</td></tr>}
-              {r[open].rows.map((c) => (
-                <tr key={c.name}><td>{c.name}</td><td className="num">{usd(c.fees)}</td>{open === "current" && <td className="num">{c.prevFees ? usd(c.prevFees) : "—"}</td>}<td>{c.firstBilled ? fmtDate(c.firstBilled) : "—"}</td></tr>
+              {opened.g.rows.length === 0 && <tr><td colSpan={qb ? 7 : 6} className="empty">No clients in this group.</td></tr>}
+              {opened.g.rows.map((c) => (
+                <tr key={c.name}><td>{c.name}</td><td>{fmtDate(c.firstLogged)}</td><td>{fmtDate(c.lastLogged)}</td><td className="num">{fmtInt(c.daysSince)}</td><td className="num">{usd(c.fees)}</td><td className="num">{c.periodFees ? usd(c.periodFees) : "—"}</td>{qb && <td className="num">{c.invoiced === null ? "—" : usd(c.invoiced)}</td>}</tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
       <p className="hint" style={{ margin: "10px 2px 0" }}>
-        Current = billed this period and in an earlier one. New business = first-ever fees this period. Lost = billed last period, nothing this period (a quiet month can be timing, not a lost client). Click a card for the client list.
-        {!r.hasHistory && " This period starts at the first day of Function Fox data, so everyone counts as current."}
+        Lost = no time logged in {r.rules.lostDays}+ days. New business = first time logged after January and no 2024/2025 project codes. Current = time logged in the last {r.rules.currentDays} days. Slowing = in between. A client with no recent time may only be between projects. Click a card for the client list.
       </p>
     </div>
   );
