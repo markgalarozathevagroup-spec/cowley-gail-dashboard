@@ -5,6 +5,18 @@
 ### Added
 - Performance: "Revenue by Client Type" panel splits the selected period's fees into Current clients (billed now and in an earlier period), New business (first-ever fees this period) and Lost clients (billed last period, nothing this period). Click a card for the client list. `GET /api/performance` now also returns `revenue`. For the first period of data everyone counts as current because there is no earlier history.
 
+## 2026-12-09 (b)
+
+### Added
+- Mailchimp: "‹ Prev" / "Next ›" buttons beside the Year and Month filters step through campaigns one month at a time (across year boundaries). They stop at the first month with campaigns and at the current month; from All Months they step relative to the current month.
+
+## 2026-12-09
+
+### Changed — Mailchimp now live from the Mailchimp API
+- New `lib/mailchimp.ts` reads the audience (subscribers, unsubscribes, cleaned, average rates) and every sent campaign's report from the Mailchimp Marketing API, returning the same shape the page already uses. Cached for 5 minutes.
+- Footer now reads "Live data: Mailchimp, HubSpot & Google Sheets".
+- Enabled by the `MAILCHIMP_API_KEY` env var (optional `MAILCHIMP_AUDIENCE_ID`); with no key the page keeps reading the Google Sheet tab.
+
 ## 2026-12-08
 
 ### Changed

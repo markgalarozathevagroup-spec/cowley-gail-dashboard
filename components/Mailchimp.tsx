@@ -63,6 +63,18 @@ function Body({ data }: { data: MailchimpData }) {
       });
   }, [filtered, q, sortKey, dir]);
 
+  // Step the Year/Month filter one month back or forward (from All Months, step relative to the current month).
+  const curIdx = now.getFullYear() * 12 + now.getMonth();
+  const firstIdx = useMemo(() => {
+    const d = data.campaigns.map((c) => c.date).sort()[0];
+    return d ? Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7)) - 1 : curIdx;
+  }, [data.campaigns, curIdx]);
+  const selIdx = year && month ? Number(year) * 12 + Number(month) - 1 : curIdx;
+  const stepMonth = (by: number) => {
+    const i = selIdx + by;
+    setYear(String(Math.floor(i / 12)));
+    setMonth(String((i % 12) + 1).padStart(2, "0"));
+  };
   const active = Boolean(year || month);
   const openRate = active ? avg(filtered.map((c) => c.openRate)) : data.avgOpenRate;
   const clickRate = active ? avg(filtered.map((c) => c.clickRate)) : data.avgClickRate;
@@ -152,6 +164,8 @@ function Body({ data }: { data: MailchimpData }) {
         <select className="sel" aria-label="Month" value={month} onChange={(e) => setMonth(e.target.value)}>
           <option value="">All Months</option>{MONTHS.map((m, i) => <option key={m} value={String(i + 1).padStart(2, "0")}>{m}</option>)}
         </select>
+        <button className="sel-btn" aria-label="Previous month" onClick={() => stepMonth(-1)} disabled={Boolean(year && month) && selIdx <= firstIdx}>‹ Prev</button>
+        <button className="sel-btn" aria-label="Next month" onClick={() => stepMonth(1)} disabled={Boolean(year && month) && selIdx >= curIdx}>Next ›</button>
         <button className="sel-btn" onClick={() => { setYear(""); setMonth(""); }}>Reset</button>
         <span className="hint" style={{ marginLeft: "auto" }}>{active ? `Showing ${periodLabel}` : "Showing all campaign dates"}</span>
       </div>
