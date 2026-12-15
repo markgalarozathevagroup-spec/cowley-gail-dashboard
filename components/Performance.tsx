@@ -392,10 +392,10 @@ function RevenueSplitPanel({ data }: { data: PerformanceData }) {
   const [open, setOpen] = useState<GroupKey | null>(null);
   const [showQb, setShowQb] = useState(false);
   const cols: { key: GroupKey; title: string; cls: string; g: RevenueGroup; rule: string }[] = [
-    { key: "current", title: "Current clients", cls: "navy", g: r.current, rule: `time logged in the last ${r.rules.currentDays} days` },
-    { key: "newBusiness", title: "New business", cls: "good", g: r.newBusiness, rule: `first time logged after January, no 2024/2025 project codes` },
-    { key: "slowing", title: "Slowing", cls: "warn", g: r.slowing, rule: `last logged ${r.rules.currentDays + 1} to ${r.rules.lostDays} days ago` },
-    { key: "lost", title: "Lost or lapsed", cls: "bad", g: r.lost, rule: `no time logged in ${r.rules.lostDays}+ days` },
+    { key: "current", title: "Current clients", cls: "navy", g: r.current, rule: `Time logged in the last ${r.rules.currentDays} days.` },
+    { key: "newBusiness", title: "New business", cls: "good", g: r.newBusiness, rule: "First time logged after January, and no 2024 or 2025 project codes." },
+    { key: "slowing", title: "Slowing", cls: "warn", g: r.slowing, rule: `Last time logged ${r.rules.currentDays + 1} to ${r.rules.lostDays} days ago. Not lost yet, but quiet.` },
+    { key: "lost", title: "Lost or lapsed", cls: "bad", g: r.lost, rule: `No time logged in ${r.rules.lostDays}+ days.` },
   ];
   const total = cols.reduce((s, c) => s + c.g.fees, 0);
   const pct = (n: number) => (total > 0 ? `${((n / total) * 100).toFixed(0)}%` : "0%");
@@ -410,9 +410,9 @@ function RevenueSplitPanel({ data }: { data: PerformanceData }) {
       {qb ? (
         <>
           <div className="grid4" style={{ marginTop: 0, gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
-            <div className="exec-card navy"><div className="exec-lbl">Function Fox fees (time billed)</div><div className="exec-val">{usd(qb.ffFees)}</div><div className="exec-sub">Hours × rate, {fmtDate(qb.from)} to {fmtDate(qb.to)}</div></div>
-            <div className="exec-card good"><div className="exec-lbl">QuickBooks revenue (invoiced)</div><div className="exec-val">{usd(qb.invoiced)}</div><div className="exec-sub">Sales by Customer Summary, same dates</div></div>
-            <div className="exec-card"><div className="exec-lbl">Invoiced beyond timesheet fees</div><div className="exec-val">{usd(qb.gap)}</div><div className="exec-sub">Fixed-fee, retainer and project billing, minus time not invoiced</div></div>
+            <div className="exec-card navy"><div className="exec-lbl">Function Fox fees (time billed)</div><div className="exec-val">{usd(qb.ffFees)}</div><div className="exec-sub">{fmtDate(qb.from)} to {fmtDate(qb.to)}</div><div className="exec-sub" style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid var(--line, rgba(0,0,0,.1))", fontStyle: "italic" }}>Billable hours logged in Function Fox × the hourly rate. Only time-based work.</div></div>
+            <div className="exec-card good"><div className="exec-lbl">QuickBooks revenue (invoiced)</div><div className="exec-val">{usd(qb.invoiced)}</div><div className="exec-sub">Sales by Customer Summary, same dates</div><div className="exec-sub" style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid var(--line, rgba(0,0,0,.1))", fontStyle: "italic" }}>What was actually invoiced to clients, including retainers, fixed fees and project billing.</div></div>
+            <div className="exec-card"><div className="exec-lbl">Invoiced beyond timesheet fees</div><div className="exec-val">{usd(qb.gap)}</div><div className="exec-sub" style={{ marginTop: 0, fontStyle: "italic" }}>QuickBooks invoiced minus Function Fox fees. Mostly fixed-fee, retainer and project billing, less time that was never invoiced.</div></div>
           </div>
           <p className="hint" style={{ margin: "8px 2px 0" }}>
             {fmtInt(qb.qbOnly.clients)} QuickBooks customers ({usd(qb.qbOnly.amount)}) have no Function Fox time; {fmtInt(qb.ffOnly.clients)} Function Fox clients ({usd(qb.ffOnly.amount)}) have no QuickBooks sales.{" "}
@@ -439,6 +439,7 @@ function RevenueSplitPanel({ data }: { data: PerformanceData }) {
             <div className="exec-lbl">{c.title}</div>
             <div className="exec-val">{usd(c.g.fees)}</div>
             <div className="exec-sub">{fmtInt(c.g.clients)} client{c.g.clients === 1 ? "" : "s"} · {pct(c.g.fees)} of fees · {usd(c.g.periodFees)} in {meta.period.label}{c.g.invoiced !== null ? ` · QuickBooks ${usd(c.g.invoiced)}` : ""}</div>
+            <div className="exec-sub" style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid var(--line, rgba(0,0,0,.1))", fontStyle: "italic" }}>{c.rule}</div>
           </button>
         ))}
       </div>
@@ -456,7 +457,7 @@ function RevenueSplitPanel({ data }: { data: PerformanceData }) {
         </div>
       )}
       <p className="hint" style={{ margin: "10px 2px 0" }}>
-        Lost = no time logged in {r.rules.lostDays}+ days. New business = first time logged after January and no 2024/2025 project codes. Current = time logged in the last {r.rules.currentDays} days. Slowing = in between. A client with no recent time may only be between projects. Click a card for the client list.
+        A client with no recent time may only be between projects. Click a card for the client list.
       </p>
     </div>
   );
