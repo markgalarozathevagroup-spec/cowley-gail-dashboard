@@ -408,15 +408,19 @@ function quickBooksCompare(entries: Entry[], qb: QuickBooksData): QuickBooksComp
 export const CURRENT_DAYS = 60;
 export const LOST_DAYS = 90;
 export const NEW_AFTER = "2026-02-01"; // first time logged after January
+export const NEW_DAYS = 183; // a new client graduates to Current about 6 months after first time logged
 
 const dayDiff = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
 
 /**
  * Status of every client as of the latest timesheet date.
  *  - Lost: no time logged in 90+ days.
- *  - New business: first time logged after January and no 2024/2025 project codes.
- *  - Current: time logged in the last 60 days.
  *  - Slowing: last logged 61 to 90 days ago (not yet lost).
+ *  - New business: active in the last 60 days, first time logged after January (no 2024/2025
+ *    project codes) and within the last ~6 months. After that it becomes Current.
+ *  - Current: active in the last 60 days.
+ * Status moves on its own: New -> Current after 6 months, and any client -> Slowing -> Lost
+ * if work stops (and back to Current/New as soon as time is logged again).
  */
 function revenueSplit(entries: Entry[], cur: Bucket, qb: QuickBooksData | null): RevenueSplit {
   const asOf = entries.reduce((m, e) => (e.date > m ? e.date : m), "0000-00-00");
@@ -437,7 +441,7 @@ function revenueSplit(entries: Entry[], cur: Bucket, qb: QuickBooksData | null):
   for (const [name, a] of by) {
     if (a.last === "0000-00-00") continue; // no client time at all
     const daysSince = dayDiff(a.last, asOf);
-    const status: ClientStatus = daysSince > LOST_DAYS ? "lost" : a.first >= NEW_AFTER && !a.oldCode ? "newBusiness" : daysSince <= CURRENT_DAYS ? "current" : "slowing";
+    const status: ClientStatus = daysSince > LOST_DAYS ? "lost" : daysSince > CURRENT_DAYS ? "slowing" : a.first >= NEW_AFTER && !a.oldCode && dayDiff(a.first, asOf) <= NEW_DAYS ? "newBusiness" : "current";
     const inv = qbByKey.get(clientKey(name));
     groups[status].push({ name, status, firstLogged: a.first, lastLogged: a.last, daysSince, fees: r2(a.fees), periodFees: r2(a.periodFees), invoiced: qb ? (inv === undefined ? null : r2(inv)) : null });
   }
@@ -451,7 +455,7 @@ function revenueSplit(entries: Entry[], cur: Bucket, qb: QuickBooksData | null):
       rows,
     };
   };
-  return { asOf, current: group(groups.current), newBusiness: group(groups.newBusiness), slowing: group(groups.slowing), lost: group(groups.lost, true), rules: { currentDays: CURRENT_DAYS, lostDays: LOST_DAYS, newAfter: NEW_AFTER } };
+  return { asOf, current: group(groups.current), newBusiness: group(groups.newBusiness), slowing: group(groups.slowing), lost: group(groups.lost, true), rules: { currentDays: CURRENT_DAYS, lostDays: LOST_DAYS, newAfter: NEW_AFTER, newDays: NEW_DAYS } };
 }
 
 const TREND_MAX: Record<Gran, number> = { week: 26, month: 24, quarter: 12, year: 10 };

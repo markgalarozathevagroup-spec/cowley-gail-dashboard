@@ -392,10 +392,10 @@ function RevenueSplitPanel({ data }: { data: PerformanceData }) {
   const [open, setOpen] = useState<GroupKey | null>(null);
   const [showQb, setShowQb] = useState(false);
   const cols: { key: GroupKey; title: string; cls: string; g: RevenueGroup; rule: string }[] = [
-    { key: "current", title: "Current clients", cls: "navy", g: r.current, rule: `Clients we are actively working with. Time was logged for them in the last ${r.rules.currentDays} days.` },
-    { key: "newBusiness", title: "New business", cls: "good", g: r.newBusiness, rule: "Clients we started working with this year. First time logged was after January, and they have no 2024 or 2025 projects." },
-    { key: "slowing", title: "Slowing", cls: "warn", g: r.slowing, rule: `Clients that have gone quiet. Last time logged was ${r.rules.currentDays + 1} to ${r.rules.lostDays} days ago, so not lost yet.` },
-    { key: "lost", title: "Lost or lapsed", cls: "bad", g: r.lost, rule: `Clients we are no longer working with. No time logged in ${r.rules.lostDays}+ days.` },
+    { key: "current", title: "Current clients", cls: "navy", g: r.current, rule: `Clients we are actively working with. Time was logged for them in the last ${r.rules.currentDays} days, and they are not new.` },
+    { key: "newBusiness", title: "New business", cls: "good", g: r.newBusiness, rule: "Clients we started working with in the last 6 months, with no 2024 or 2025 projects. After about 6 months of active work they become Current." },
+    { key: "slowing", title: "Slowing", cls: "warn", g: r.slowing, rule: `Clients that have gone quiet. Last time logged was ${r.rules.currentDays + 1} to ${r.rules.lostDays} days ago, so not lost yet. They return to Current or New as soon as time is logged again.` },
+    { key: "lost", title: "Lost or lapsed", cls: "bad", g: r.lost, rule: `Clients we are no longer working with. No time logged in ${r.rules.lostDays}+ days. They come back as soon as time is logged again.` },
   ];
   const total = cols.reduce((s, c) => s + c.g.fees, 0);
   const pct = (n: number) => (total > 0 ? `${((n / total) * 100).toFixed(0)}%` : "0%");
@@ -457,7 +457,7 @@ function RevenueSplitPanel({ data }: { data: PerformanceData }) {
         </div>
       )}
       <p className="hint" style={{ margin: "10px 2px 0" }}>
-        A client with no recent time may only be between projects. Click a card for the client list.
+        <b>How a client moves between groups:</b> a new client becomes Current after about {Math.round(r.rules.newDays / 30)} months of active work. If work stops, a client goes from Current (or New) to Slowing after {r.rules.currentDays} days and to Lost after {r.rules.lostDays} days. It moves back to Current as soon as time is logged again. This updates by itself from the timesheets, so nothing is set by hand. A client with no recent time may only be between projects. Click a card for the client list.
       </p>
     </div>
   );

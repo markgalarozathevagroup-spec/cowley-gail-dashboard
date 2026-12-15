@@ -3,7 +3,7 @@
 ## 2026-12-15
 
 ### Added
-- Performance: "Revenue by Client Type" panel groups every client by status as of the latest timesheet: Current (time logged in the last 60 days), New business (first time logged after January, no 2024/2025 project codes), Slowing (last logged 61–90 days ago) and Lost or lapsed (no time in 90+ days). Each card shows year fees, fees in the selected period and QuickBooks sales, and opens a client list.
+- Performance: "Revenue by Client Type" panel groups every client by status as of the latest timesheet, and status updates itself from the timesheets: New business (started in the last ~6 months, first time logged after January, no 2024/2025 project codes) becomes Current after about 6 months; Current or New becomes Slowing after 60 days without time and Lost after 90; any client returns to Current as soon as time is logged again. Each card shows a plain-language definition, year fees, fees in the selected period and QuickBooks sales, and opens a client list.
 - Performance: QuickBooks revenue is back next to Function Fox. The panel compares QuickBooks "Sales by Customer Summary" (invoiced) with Function Fox fees for the same dates, with a per-client comparison. `GET /api/performance` now returns `revenue` and `quickbooks`; if the QuickBooks tab cannot be read, the rest of the page still loads.
 
 ## 2026-12-09 (b)

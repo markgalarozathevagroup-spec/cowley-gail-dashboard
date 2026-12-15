@@ -136,7 +136,7 @@ export interface RevenueSplit {
   newBusiness: RevenueGroup;
   slowing: RevenueGroup;
   lost: RevenueGroup;
-  rules: { currentDays: number; lostDays: number; newAfter: string };
+  rules: { currentDays: number; lostDays: number; newAfter: string; newDays: number };
 }
 
 /** Raw QuickBooks "Sales by Customer Summary" figures. */
