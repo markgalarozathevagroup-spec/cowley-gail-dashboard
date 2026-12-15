@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-15
+
+### Added
+- Performance: "Revenue by Client Type" panel splits the selected period's fees into Current clients (billed now and in an earlier period), New business (first-ever fees this period) and Lost clients (billed last period, nothing this period). Click a card for the client list. `GET /api/performance` now also returns `revenue`. For the first period of data everyone counts as current because there is no earlier history.
+
 ## 2026-12-08
 
 ### Changed

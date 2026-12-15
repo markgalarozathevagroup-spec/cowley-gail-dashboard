@@ -108,6 +108,30 @@ export interface PeriodInfo {
   inProgress: boolean;
 }
 
+export interface RevenueClient {
+  name: string;
+  fees: number; // fees this period (for lost clients: fees they paid last period)
+  prevFees: number; // fees in the previous period
+  firstBilled: string | null; // YYYY-MM-DD of the client's first fee in the data
+}
+
+export interface RevenueGroup {
+  clients: number;
+  fees: number;
+  rows: RevenueClient[];
+}
+
+/** Revenue split into clients we already had, brand-new clients, and clients who stopped. */
+export interface RevenueSplit {
+  current: RevenueGroup; // billed this period and in an earlier period
+  newBusiness: RevenueGroup; // billed this period, never billed before
+  lost: RevenueGroup; // billed last period, nothing this period (fees = last period's)
+  prevLabel: string | null;
+  prevFees: number | null;
+  /** false when the period starts at the first day of the data, so new clients cannot be told apart from existing ones. */
+  hasHistory: boolean;
+}
+
 export interface PerformanceData {
   meta: {
     gran: Gran;
@@ -130,6 +154,7 @@ export interface PerformanceData {
   team: TeamRow[];
   work: WorkRow[];
   insights: Insight[];
+  revenue: RevenueSplit;
 }
 
 export interface LogRow {

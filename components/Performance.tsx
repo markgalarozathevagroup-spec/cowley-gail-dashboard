@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useState } from "react";
-import { GRANS, type ClientRow, type Gran, type LogPage, type Metrics, type NoteItem, type PerformanceData, type TrendPoint } from "@/lib/perfTypes";
+import { GRANS, type ClientRow, type Gran, type LogPage, type Metrics, type NoteItem, type PerformanceData, type RevenueGroup, type TrendPoint } from "@/lib/perfTypes";
 import { fmtDate, fmtInt } from "@/lib/formatters";
 import { useApi } from "@/lib/useApi";
 import ErrorState from "./ErrorState";
@@ -112,6 +112,8 @@ function Body({ data, stale, onGran, onPeriod }: { data: PerformanceData; stale:
         <Allocation S={S} />
         <Trend points={trend} metric={metric} onMetric={setMetric} selected={meta.period.key} gran={meta.gran} onPick={onPeriod} />
       </div>
+
+      <RevenueSplitPanel data={data} />
 
       <div className="panel" style={{ marginTop: 14 }}>
         <div className="sec-h" style={{ margin: "0 0 10px" }}><h2>What the numbers say</h2><span className="hint">Calculated from the timesheets for {meta.period.label}</span></div>
@@ -379,5 +381,53 @@ function Log({ gran, period, client, onClient }: { gran: Gran; period: string; c
         </nav>
       )}
     </>
+  );
+}
+
+
+function RevenueSplitPanel({ data }: { data: PerformanceData }) {
+  const { revenue: r, meta } = data;
+  const [open, setOpen] = useState<"current" | "newBusiness" | "lost" | null>(null);
+  const total = r.current.fees + r.newBusiness.fees;
+  const pct = (n: number) => (total > 0 ? (n / total) * 100 : 0);
+  const cols: { key: "current" | "newBusiness" | "lost"; title: string; cls: string; g: RevenueGroup; sub: string }[] = [
+    { key: "current", title: "Current clients", cls: "navy", g: r.current, sub: `${pc(pct(r.current.fees))} of ${meta.period.label} fees` },
+    { key: "newBusiness", title: "New business", cls: "good", g: r.newBusiness, sub: r.hasHistory ? `${pc(pct(r.newBusiness.fees))} of fees, first billed this period` : "No earlier data to compare" },
+    { key: "lost", title: "Lost clients", cls: "bad", g: r.lost, sub: r.prevLabel ? `Billed in ${r.prevLabel}, nothing in ${meta.period.label}` : "No earlier period to compare" },
+  ];
+  const net = r.prevFees === null ? null : total - r.prevFees;
+  return (
+    <div className="panel" style={{ marginTop: 14 }}>
+      <div className="sec-h" style={{ margin: "0 0 10px" }}>
+        <h2>Revenue by Client Type</h2>
+        <span className="hint">{usd(total)} earned in {meta.period.label}{net !== null && r.prevLabel ? ` · ${net >= 0 ? "up" : "down"} ${usd(Math.abs(net))} vs ${r.prevLabel} (${usd(r.prevFees ?? 0)})` : ""}</span>
+      </div>
+      <div className="grid4" style={{ marginTop: 0, gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
+        {cols.map((c) => (
+          <button key={c.key} type="button" className={`exec-card ${c.cls}`} style={{ textAlign: "left", cursor: "pointer", font: "inherit" }} aria-expanded={open === c.key} onClick={() => setOpen(open === c.key ? null : c.key)}>
+            <div className="exec-lbl">{c.title}</div>
+            <div className="exec-val">{c.key === "lost" && c.g.fees > 0 ? "-" : ""}{usd(c.g.fees)}</div>
+            <div className="exec-sub">{fmtInt(c.g.clients)} client{c.g.clients === 1 ? "" : "s"} · {c.sub}</div>
+          </button>
+        ))}
+      </div>
+      {open && (
+        <div className="table-wrap" style={{ marginTop: 10 }}>
+          <table className="stable">
+            <thead><tr><th>Client</th><th className="num">{open === "lost" ? `${r.prevLabel ?? "Last period"} fees` : "Fees"}</th>{open === "current" && <th className="num">{r.prevLabel ?? "Previous"}</th>}<th>First billed</th></tr></thead>
+            <tbody>
+              {r[open].rows.length === 0 && <tr><td colSpan={4} className="empty">None for this period.</td></tr>}
+              {r[open].rows.map((c) => (
+                <tr key={c.name}><td>{c.name}</td><td className="num">{usd(c.fees)}</td>{open === "current" && <td className="num">{c.prevFees ? usd(c.prevFees) : "—"}</td>}<td>{c.firstBilled ? fmtDate(c.firstBilled) : "—"}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="hint" style={{ margin: "10px 2px 0" }}>
+        Current = billed this period and in an earlier one. New business = first-ever fees this period. Lost = billed last period, nothing this period (a quiet month can be timing, not a lost client). Click a card for the client list.
+        {!r.hasHistory && " This period starts at the first day of Function Fox data, so everyone counts as current."}
+      </p>
+    </div>
   );
 }

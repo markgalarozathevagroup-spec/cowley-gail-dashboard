@@ -1,7 +1,7 @@
 import { INTERNAL_CLIENT_PATTERN, STANDARD_RATE } from "./constants";
 import { toIsoDate } from "./formatters";
 import type {
-  ClientRow, Entry, Gran, Insight, Metrics, NoteItem, PerformanceData, PeriodInfo, TeamRow, TrendPoint, WorkRow,
+  ClientRow, Entry, RevenueClient, RevenueGroup, RevenueSplit, Gran, Insight, Metrics, NoteItem, PerformanceData, PeriodInfo, TeamRow, TrendPoint, WorkRow,
 } from "./perfTypes";
 
 /* ---------- parsing ---------- */
@@ -350,6 +350,32 @@ export function resolvePeriod(buckets: Bucket[], requested?: string): { idx: num
   return { idx: buckets.length - 1 };
 }
 
+function revenueSplit(entries: Entry[], cur: Bucket, prevB: Bucket | null): RevenueSplit {
+  const billed = (es: Entry[]) => {
+    const m = new Map<string, number>();
+    for (const e of es) if (!e.internal && !e.timeOff) m.set(e.client, (m.get(e.client) ?? 0) + e.fees);
+    for (const [k, v] of m) if (!(v > 0)) m.delete(k);
+    return m;
+  };
+  const now = billed(cur.entries);
+  const prev = prevB ? billed(prevB.entries) : new Map<string, number>();
+  const first = new Map<string, string>();
+  for (const e of entries) if (!e.internal && !e.timeOff && e.fees > 0) { const f = first.get(e.client); if (!f || e.date < f) first.set(e.client, e.date); }
+  const hasHistory = entries.some((e) => e.date < cur.start);
+  const group = (rows: RevenueClient[]): RevenueGroup => {
+    rows.sort((a, b) => b.fees - a.fees);
+    return { clients: rows.length, fees: r2(rows.reduce((s, r) => s + r.fees, 0)), rows };
+  };
+  const current: RevenueClient[] = [], fresh: RevenueClient[] = [], lost: RevenueClient[] = [];
+  for (const [name, f] of now) {
+    const fb = first.get(name) ?? null;
+    const row = { name, fees: r2(f), prevFees: r2(prev.get(name) ?? 0), firstBilled: fb };
+    if (hasHistory && fb !== null && fb >= cur.start) fresh.push(row); else current.push(row);
+  }
+  for (const [name, f] of prev) if (!now.has(name)) lost.push({ name, fees: r2(f), prevFees: r2(f), firstBilled: first.get(name) ?? null });
+  return { current: group(current), newBusiness: group(fresh), lost: group(lost), hasHistory, prevLabel: prevB ? prevB.label : null, prevFees: prevB ? r2([...prev.values()].reduce((s, v) => s + v, 0)) : null };
+}
+
 const TREND_MAX: Record<Gran, number> = { week: 26, month: 24, quarter: 12, year: 10 };
 
 export function buildPerformance(parsed: ParsedSheet, gran: Gran, requested?: string): PerformanceData {
@@ -405,6 +431,7 @@ export function buildPerformance(parsed: ParsedSheet, gran: Gran, requested?: st
     clients,
     team: teamRows(cur.entries),
     work: workRows(cur.entries),
+    revenue: revenueSplit(entries, cur, prevB),
     insights: buildInsights({ S, P, Y, clients, quiet, label: cur.label, prevLabel: prevB ? prevB.label : null, inProgress: cur.inProgress, skipped: parsed.skippedRows }),
   };
 }
