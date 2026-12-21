@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-22
+
+### Changed
+- The task tracker is now titled "Denver's Tasks" (sidebar, page title, Overview). The sheet tab is still named `December Tasks`.
+- Loaded 14 action items from the Dec 21 call with Gail into the tracker (lead emails, Christmas video, accessibility email follow-ups, Township Commons proposal, open proposals on the dashboard, Performance summary, HubSpot activity view, subscriptions review, client calendar template). Task titles and details now wrap and grow to fit.
+
 ## 2026-12-21
 
 ### Changed — Gail Approval is now the December Tasks tracker

@@ -16,7 +16,7 @@ const DEFAULT_OWNERS = ["Denver"];
 export default function TaskTracker() {
   const { state, retry } = useApi<{ items: Task[]; today: string }>("/api/tasks", "Tasks");
   return (
-    <section aria-label="December Tasks">
+    <section aria-label="Denver's Tasks">
       {state.status === "loading" && <LoadingState label="Loading tasks…" cards={4} />}
       {state.status === "error" && <ErrorState message={`Unable to load tasks. ${state.error}`} onRetry={retry} />}
       {state.status === "ready" && <Body initial={state.data.items} today={state.data.today} onRefresh={retry} />}
@@ -54,7 +54,7 @@ function Body({ initial, today, onRefresh }: { initial: Task[]; today: string; o
   return (
     <>
       <div className="sec-h" style={{ marginTop: 0 }}>
-        <h2 style={{ fontSize: 16 }}>December Tasks</h2>
+        <h2 style={{ fontSize: 16 }}>Denver&apos;s Tasks</h2>
         <span className="hint">Changes save to the Google Sheet as you go.</span>
       </div>
 
@@ -178,8 +178,8 @@ function Row({ task, today, onChange }: { task: Task; today: string; onChange: (
           : <button type="button" className={`tt-check${task.status === "Completed" ? " on" : ""}`} disabled={busy} aria-label={task.status === "Completed" ? `Reopen ${task.task}` : `Mark ${task.task} completed`} title={task.status === "Completed" ? "Reopen" : "Mark completed"} onClick={() => void save({ status: quick }, quick === "Completed" ? "Marked completed." : "Reopened.")}>✓</button>}
       </td>
       <td>
-        <input className="tt-in tt-title" aria-label={`Task ${task.id}`} maxLength={200} value={d.task} disabled={busy} onChange={(e) => setD({ ...d, task: e.target.value })} onBlur={() => blur("task")} />
-        <textarea className="tt-in tt-details" aria-label={`Details for ${task.task}`} rows={d.details ? 2 : 1} maxLength={2000} placeholder="Add details…" value={d.details} disabled={busy} onChange={(e) => setD({ ...d, details: e.target.value })} onBlur={() => blur("details")} />
+        <textarea className="tt-in tt-title" aria-label={`Task ${task.id}`} rows={Math.max(1, Math.ceil(d.task.length / 46))} maxLength={200} value={d.task} disabled={busy} onChange={(e) => setD({ ...d, task: e.target.value.replace(/\n/g, " ") })} onBlur={() => blur("task")} />
+        <textarea className="tt-in tt-details" aria-label={`Details for ${task.task}`} rows={d.details ? Math.min(12, Math.ceil(d.details.length / 52) + 1) : 1} maxLength={2000} placeholder="Add details…" value={d.details} disabled={busy} onChange={(e) => setD({ ...d, details: e.target.value })} onBlur={() => blur("details")} />
         <div className="hint" style={{ fontSize: 10.5 }}>{task.id} · added {fmtDate(task.added)}{task.completedOn ? ` · ${task.status === "Closed" ? "closed" : "completed"} ${fmtDate(task.completedOn)}` : ""}</div>
       </td>
       <td><input className="tt-in" list="tt-owners" aria-label={`Owner of ${task.task}`} maxLength={60} placeholder="Unassigned" value={d.owner} disabled={busy} onChange={(e) => setD({ ...d, owner: e.target.value })} onBlur={() => blur("owner")} /></td>

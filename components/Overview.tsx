@@ -74,7 +74,7 @@ export default function Overview() {
   if (G) {
     const open = G.items.filter((i) => isOpenStatus(i.status));
     const late = open.filter((i) => i.due && i.due < G.today).length;
-    insights.push({ icon: "✅", tag: "December Tasks", body: open.length ? <><b>{plural(open.length, "task")}</b> {open.length === 1 ? "is" : "are"} open{late ? <>, <b>{late}</b> overdue</> : ""}.</> : <>No open tasks.</> });
+    insights.push({ icon: "✅", tag: "Denver's Tasks", body: open.length ? <><b>{plural(open.length, "task")}</b> {open.length === 1 ? "is" : "are"} open{late ? <>, <b>{late}</b> overdue</> : ""}.</> : <>No open tasks.</> });
   }
   if (C) {
     const n = C.filter((i) => i.status === "Pending Review").length;
