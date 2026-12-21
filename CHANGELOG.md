@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-22 (b)
+
+### Added — HubSpot Activities on the dashboard
+- The HubSpot contact and company pages now have an **Activities** tab that shows the record's notes, emails, calls, tasks and meetings in one timeline, newest first, with type tabs, search and "Load more".
+- You can **add** a note, call, task or meeting, **edit** them, and tick a task complete; each change is saved straight to HubSpot and linked to the record. Emails are shown but are read-only. Nothing can be deleted from the dashboard.
+- `GET/POST/PATCH /api/hubspot/activities`. Bodies are shown as plain text only. Editing a note saves it as plain text, which drops any rich formatting from the original.
+- Emails need one more HubSpot permission: add the `sales-email-read` scope to the HubSpot private app. Until then the tab shows a notice where the emails would be.
+
 ## 2026-12-22
 
 ### Changed

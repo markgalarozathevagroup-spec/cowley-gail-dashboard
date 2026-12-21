@@ -3,12 +3,13 @@ import "server-only";
 const BASE = "https://api.hubapi.com";
 
 export class HubspotError extends Error {
-  constructor(message: string, public status = 502, public existingId?: string) {
+  /** code "scope" means the access token is missing a permission this call needs. */
+  constructor(message: string, public status = 502, public existingId?: string, public code?: string) {
     super(message);
   }
 }
 
-async function hs<T>(path: string, init?: RequestInit): Promise<T> {
+export async function hs<T>(path: string, init?: RequestInit): Promise<T> {
   const token = process.env.HUBSPOT_ACCESS_TOKEN;
   if (!token) throw new HubspotError("HubSpot is not configured on the server.", 503);
   const res = await fetch(`${BASE}${path}`, {
@@ -23,6 +24,8 @@ async function hs<T>(path: string, init?: RequestInit): Promise<T> {
       const m = body.match(/Existing ID:\s*(\d+)/i);
       throw new HubspotError("HubSpot already has a record like this.", 409, m?.[1]);
     }
+    if (res.status === 403 && /scope/i.test(body)) throw new HubspotError("The HubSpot access token is missing a permission this needs.", 502, undefined, "scope");
+    if (res.status === 429) throw new HubspotError("HubSpot is busy right now. Please try again in a few seconds.", 502, undefined, "rate");
     throw new HubspotError(res.status === 401 || res.status === 403 ? "HubSpot rejected the access token." : `HubSpot returned an error (${res.status}).`, 502);
   }
   return res.status === 204 ? (undefined as T) : ((await res.json()) as T);

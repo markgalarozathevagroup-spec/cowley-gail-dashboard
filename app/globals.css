@@ -411,3 +411,30 @@ body.dark .tt-in:focus, body.dark .tt-check { background: #314149; }
 
 .tt-title { resize: none; overflow: hidden; line-height: 1.3; }
 .tt-details { resize: none; }
+
+/* ---------- HubSpot activities ---------- */
+.hs-rtab { cursor: pointer; font-family: inherit; }
+.act-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.act-tab { border: 1px solid var(--border); background: var(--gray50, #f6f8f9); color: var(--gray600); border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; }
+.act-tab.on { background: #00716c; border-color: #00716c; color: #fff; }
+.act-note { margin-top: 10px; background: #e6f3f2; color: #00514d; border-radius: 8px; padding: 9px 12px; font-size: 12.5px; line-height: 1.45; }
+.act-note.warn { background: #fdeee8; color: #8a3a22; }
+.act-month { font-size: 12px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--subtext); margin: 16px 2px 8px; }
+.act-item { padding: 14px 18px; margin-bottom: 10px; }
+.act-item.done .act-title { text-decoration: line-through; color: var(--subtext); }
+.act-head { display: flex; gap: 10px; align-items: flex-start; }
+.act-ico { font-size: 17px; line-height: 1.3; }
+.act-title { font-weight: 700; color: var(--gray900); font-size: 14px; overflow-wrap: anywhere; }
+.act-sub { font-size: 12px; color: var(--gray600); margin-top: 2px; overflow-wrap: anywhere; }
+.act-when { font-size: 12px; color: var(--subtext); white-space: nowrap; }
+.act-body { margin: 8px 0 0 27px; font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
+.act-body.clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.act-more { margin: 4px 0 0 27px; background: none; border: 0; padding: 0; color: #00716c; font-weight: 700; font-size: 12.5px; cursor: pointer; font-family: inherit; }
+.act-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 10px 0 0 27px; }
+.act-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.act-f { display: flex; flex-direction: column; gap: 4px; } .act-f.wide { grid-column: 1 / -1; }
+.act-edit { margin-bottom: 10px; }
+@media (max-width: 640px) { .act-form { grid-template-columns: 1fr; } }
+body.dark .act-tab { background: #314149; color: #e8f1f2; border-color: #3b4b52; } body.dark .act-tab.on { background: #00716c; }
+body.dark .act-note { background: #1f4a48; color: #bfeee9; } body.dark .act-note.warn { background: #4a2a22; color: #f6c9bb; }
+body.dark .act-title { color: #f1f5f9; } body.dark .act-body { color: #dbe6e8; }

@@ -7,6 +7,7 @@ import { CARDS, type CardDef, type FieldDef, type ObjType } from "@/lib/hubspotF
 import { initials, recordName } from "@/lib/hubspotUi";
 import { sendJson } from "@/lib/sendJson";
 import ErrorState from "./ErrorState";
+import HubspotActivities from "./HubspotActivities";
 import LoadingState from "./LoadingState";
 
 const fmtDateTime = (s: string | null) => (s ? new Date(s).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }) : "");
@@ -15,6 +16,7 @@ export default function HubspotRecord({ type, id }: { type: ObjType; id: string 
   const [rec, setRec] = useState<RecordDetail | null>(null);
   const [error, setError] = useState("");
   const [tries, setTries] = useState(0);
+  const [tab, setTab] = useState<"about" | "activities">("about");
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -64,10 +66,11 @@ export default function HubspotRecord({ type, id }: { type: ObjType; id: string 
 
       <div>
         <div className="hs-recordtabs" role="tablist">
-          <span className="hs-rtab on" role="tab" aria-selected="true">About</span>
-          <a className="hs-rtab" role="tab" aria-selected="false" href={rec.url} target="_blank" rel="noopener noreferrer" title="Activity history is shown in HubSpot">Activities ↗</a>
+          <button type="button" className={`hs-rtab${tab === "about" ? " on" : ""}`} role="tab" aria-selected={tab === "about"} onClick={() => setTab("about")}>About</button>
+          <button type="button" className={`hs-rtab${tab === "activities" ? " on" : ""}`} role="tab" aria-selected={tab === "activities"} onClick={() => setTab("activities")}>Activities</button>
         </div>
-        {cards.filter((c) => c.column === "center").map((c) => <Card key={c.id} card={c} type={type} rec={rec} onSaved={merge} wide />)}
+        {tab === "about" && cards.filter((c) => c.column === "center").map((c) => <Card key={c.id} card={c} type={type} rec={rec} onSaved={merge} wide />)}
+        {tab === "activities" && <HubspotActivities type={type} id={rec.id} />}
       </div>
 
       <div>
