@@ -4,6 +4,7 @@ export const SHEET_TABS = {
   hubspot: "Hubspot",
   documents: "Documents",
   gailApproval: "Gail Approval",
+  tasks: "December Tasks",
   calendar: "Campaign Calendar",
   sales: "Sales by Customer Summary",
   functionFox: "Function Fox Hours",
@@ -30,7 +31,7 @@ export const NAV = [
     group: "Documents",
     items: [
       { label: "Document Library", href: "/documents", icon: "📄" },
-      { label: "Gail Approval", href: "/gail-approval", icon: "✅" },
+      { label: "December Tasks", href: "/tasks", icon: "✅" },
     ],
   },
 ] as const;
@@ -43,7 +44,7 @@ export const PAGES: Record<string, { title: string; hint: string }> = {
   "/leads": { title: "Leads", hint: "Click any row to view full lead details and approve or reject" },
   "/campaign-calendar": { title: "Campaign Calendar", hint: "Planned campaigns by segment and month" },
   "/documents": { title: "Document Library", hint: "Document links, purpose, and approval status for Gail" },
-  "/gail-approval": { title: "Gail Approval", hint: "Items from EOD / EOW reports that need Gail's review, decision, or approval" },
+  "/tasks": { title: "December Tasks", hint: "Add tasks, assign an owner and due date, and mark them completed or closed" },
 };
 
 /** A campaign must reach at least this many people to be called a "best" campaign. */

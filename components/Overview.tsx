@@ -3,7 +3,7 @@
 import type { CalendarItem } from "@/app/api/campaign-calendar/route";
 import type { HubspotSummary } from "@/app/api/hubspot/route";
 import type { MailchimpData } from "@/app/api/mailchimp/route";
-import type { GailItem } from "@/lib/docTypes";
+import { isOpenStatus, type Task } from "@/lib/taskTypes";
 import type { Lead } from "@/lib/leadTypes";
 import type { PerformanceData } from "@/lib/perfTypes";
 import { Sparkline } from "@/lib/spark";
@@ -44,14 +44,14 @@ export default function Overview() {
   const hs = useApi<HubspotSummary>("/api/hubspot?summary=1", "Hubspot");
   const leads = useApi<{ leads: Lead[] }>("/api/leads", "Leads");
   const sales = useApi<PerformanceData>("/api/performance?gran=year", "Performance");
-  const gail = useApi<{ items: GailItem[] }>("/api/gail-approval", "Gail Approval");
+  const gail = useApi<{ items: Task[]; today: string }>("/api/tasks", "Tasks");
   const cal = useApi<{ items: CalendarItem[] }>("/api/campaign-calendar", "Campaign Calendar");
 
   const m = mc.state.status === "ready" ? mc.state.data : null;
   const L = leads.state.status === "ready" ? leads.state.data.leads : null;
   const S = sales.state.status === "ready" ? sales.state.data : null;
   const H = hs.state.status === "ready" ? hs.state.data : null;
-  const G = gail.state.status === "ready" ? gail.state.data.items : null;
+  const G = gail.state.status === "ready" ? gail.state.data : null;
   const C = cal.state.status === "ready" ? cal.state.data.items : null;
 
   const best = m?.campaigns.filter((c) => !isExcluded(c.name) && c.emailsSent >= MIN_BEST_CAMPAIGN_SENT).sort((a, b) => b.openRate - a.openRate)[0];
@@ -72,8 +72,9 @@ export default function Overview() {
   if (S) insights.push({ icon: "💰", tag: "Revenue", body: <><b>{fmtMoney(S.summary.fees)}</b> in fees earned from <b>{fmtHours(S.summary.workedHours)}</b> worked hours this year, or <b>{fmtMoney(S.summary.earnedPerWorkedHour)}</b> per hour. Only <b>{fmtPct(S.summary.utilization)}</b> of worked hours were billable; <b>{fmtHours(S.summary.internalHours)}</b> went to Cowley&apos;s own work. See Performance for weekly, monthly and quarterly detail.</> });
   if (L) insights.push({ icon: "🎯", tag: "Leads", body: <><b>{fmtInt(pending)}</b> leads are pending review, <b>{fmtInt(approved)}</b> are approved, and <b>{fmtInt(L.filter((l) => l.rating.toLowerCase() === "hot").length)}</b> are rated Hot.</> });
   if (G) {
-    const n = G.filter((i) => i.status === "Needs Gail").length;
-    insights.push({ icon: "📝", tag: "Gail Approval", body: n ? <><b>{plural(n, "item")}</b> need Gail&apos;s attention.</> : <>Nothing is waiting on Gail.</> });
+    const open = G.items.filter((i) => isOpenStatus(i.status));
+    const late = open.filter((i) => i.due && i.due < G.today).length;
+    insights.push({ icon: "✅", tag: "December Tasks", body: open.length ? <><b>{plural(open.length, "task")}</b> {open.length === 1 ? "is" : "are"} open{late ? <>, <b>{late}</b> overdue</> : ""}.</> : <>No open tasks.</> });
   }
   if (C) {
     const n = C.filter((i) => i.status === "Pending Review").length;

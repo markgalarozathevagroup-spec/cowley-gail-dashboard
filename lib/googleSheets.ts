@@ -55,3 +55,16 @@ export async function appendRow(tab: string, values: string[]): Promise<number> 
   const m = res.data.updates?.updatedRange?.match(/!\D+(\d+)/);
   return m ? Number(m[1]) : 0;
 }
+
+/** Write several cells of one row in a single call. `cells` maps column index to value. */
+export async function writeCells(tab: string, row: number, cells: Record<number, string>) {
+  const sheets = getSheetsClient();
+  const quoted = `'${tab.replace(/'/g, "''")}'`;
+  await sheets.spreadsheets.values.batchUpdate({
+    spreadsheetId: process.env.GOOGLE_SHEET_ID!,
+    requestBody: {
+      valueInputOption: "RAW",
+      data: Object.entries(cells).map(([c, v]) => ({ range: `${quoted}!${colLetter(Number(c))}${row}`, values: [[v]] })),
+    },
+  });
+}

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-21
+
+### Changed — Gail Approval is now the December Tasks tracker
+- New `/tasks` page ("December Tasks" in the sidebar, in place of Gail Approval; `/gail-approval` redirects to it). Add tasks with a name, details, owner, priority and due date; edit any field inline (saves to the sheet on change or when you leave the field); tick the circle to mark a task Completed, or set the status to To Do / In Progress / Completed / Closed. Filter by status or owner, search, and see open, in-progress and overdue counts.
+- Tasks live in a new `December Tasks` tab (Task ID, Date Added, Task, Details, Owner, Priority, Due Date, Status, Notes, Last Updated, Completed On). Tasks are never deleted: close them instead. The existing `Gail Approval` tab is untouched and no longer read by the dashboard.
+- `GET/POST/PATCH /api/tasks`. Edits are checked against the task ID so a stale row is never overwritten. The Overview insight now reports open and overdue tasks.
+
 ## 2026-12-15
 
 ### Added
