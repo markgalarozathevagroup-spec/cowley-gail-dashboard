@@ -18,6 +18,7 @@ export const NAV = [
       { label: "Mailchimp", href: "/mailchimp", icon: "✉️" },
       { label: "Hubspot", href: "/hubspot", icon: "🧩" },
       { label: "Performance", href: "/sales-hours", icon: "💰" },
+      { label: "Clients & Websites", href: "/clients", icon: "🌐" },
     ],
   },
   {
@@ -41,6 +42,7 @@ export const PAGES: Record<string, { title: string; hint: string }> = {
   "/mailchimp": { title: "Mailchimp", hint: "Audience growth, opens, clicks, and recent campaigns" },
   "/hubspot": { title: "HubSpot", hint: "Live CRM contacts and companies. Open a record to edit it" },
   "/sales-hours": { title: "Performance", hint: "Fees, hours and work performed from Function Fox timesheets, by week, month, quarter and year" },
+  "/clients": { title: "Clients & Websites", hint: "Clients, contacts, websites, SSL dates and audits from the Cowley client manager" },
   "/leads": { title: "Leads", hint: "Click any row to view full lead details and approve or reject" },
   "/campaign-calendar": { title: "Campaign Calendar", hint: "Planned campaigns by segment and month" },
   "/documents": { title: "Document Library", hint: "Document links, purpose, and approval status for Gail" },

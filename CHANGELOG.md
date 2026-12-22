@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-23
+
+### Added — Clients & Websites
+- New page `/clients` (`GET /api/clients`) showing clients, contacts, websites, platform, SSL expiry, launch date and audit PDFs from the Cowley client manager. Read-only.
+- Needs `CLIENTMANAGER_USER` and `CLIENTMANAGER_PASSWORD` in `.env.local` and in Vercel. The login is used on the server only.
+- Server details are left out on purpose: server records and IP addresses, PHP and CMS versions, risk ratings, verification notes and website notes. Client or contact notes that mention such things are withheld.
+- Reads `clientmanager/api/data.php?action=active` (what the client manager page itself uses; `data.json` returns 403) and `audits/manifest.json`.
+
 ## 2026-12-22 (b)
 
 ### Added — HubSpot Activities on the dashboard

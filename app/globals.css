@@ -438,3 +438,9 @@ body.dark .tt-in:focus, body.dark .tt-check { background: #314149; }
 body.dark .act-tab { background: #314149; color: #e8f1f2; border-color: #3b4b52; } body.dark .act-tab.on { background: #00716c; }
 body.dark .act-note { background: #1f4a48; color: #bfeee9; } body.dark .act-note.warn { background: #4a2a22; color: #f6c9bb; }
 body.dark .act-title { color: #f1f5f9; } body.dark .act-body { color: #dbe6e8; }
+
+/* Clients & Websites */
+.cl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cl-line { font-size: 12.5px; margin-top: 6px; overflow-wrap: anywhere; }
+.cl-bad { background: #fee2e2; color: #b91c1c; }
+.cl-warn { background: #fef3c7; color: #92400e; }
