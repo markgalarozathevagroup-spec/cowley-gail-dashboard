@@ -8,11 +8,11 @@ import ErrorState from "./ErrorState";
 import LoadingState from "./LoadingState";
 
 type View = "Websites" | "Clients";
-type Filter = "All" | "SSL needs attention" | "Has audit" | "In development";
-const FILTERS: Filter[] = ["All", "SSL needs attention", "Has audit", "In development"];
+type Filter = "All" | "Care & Protection" | "SSL needs attention" | "Has audit" | "In development";
+const FILTERS: Filter[] = ["All", "Care & Protection", "SSL needs attention", "Has audit", "In development"];
 
 const matches = (s: ClientSite, f: Filter) =>
-  f === "All" ? true : f === "Has audit" ? s.audits.length > 0 : f === "In development" ? s.status === "In Development" : s.ssl === "expired" || s.ssl === "soon" || s.ssl === "none";
+  f === "All" ? true : f === "Care & Protection" ? s.care : f === "Has audit" ? s.audits.length > 0 : f === "In development" ? s.status === "In Development" : s.ssl === "expired" || s.ssl === "soon" || s.ssl === "none";
 
 export default function Clients() {
   const { state, retry } = useApi<ClientDirectory>("/api/clients", "Clients and websites", 30000);
@@ -40,6 +40,7 @@ function Body({ data, onRefresh }: { data: ClientDirectory; onRefresh: () => voi
     .sort((a, b) => a.name.localeCompare(b.name));
   const expired = data.sites.filter((s) => s.ssl === "expired").length;
   const soon = data.sites.filter((s) => s.ssl === "soon").length;
+  const onPlan = data.clients.filter((c) => c.carePlan).sort((a, b) => a.name.localeCompare(b.name));
 
   return (
     <>
@@ -53,6 +54,17 @@ function Body({ data, onRefresh }: { data: ClientDirectory; onRefresh: () => voi
         <div className="doc-card done"><div className="v">{fmtInt(data.sites.length)}</div><div className="l">Websites</div></div>
         <div className={`doc-card ${expired ? "notapproved" : "none"}`}><div className="v">{fmtInt(expired)}</div><div className="l">SSL dates passed{soon ? ` · ${soon} due in 30 days` : ""}</div></div>
         <div className="doc-card needs"><div className="v">{fmtInt(data.sites.filter((s) => s.audits.length).length)}</div><div className="l">Websites with an audit</div></div>
+      </div>
+
+      <div className="panel" style={{ marginBottom: 12 }}>
+        <div className="card-lbl">★ On Care &amp; Protection ({fmtInt(onPlan.length)})</div>
+        {onPlan.length === 0 && <div className="card-sub">No clients are marked in the client manager.</div>}
+        {onPlan.map((c) => (
+          <div key={c.id} className="cl-line">
+            <b>{c.name}</b> · {data.sites.filter((s) => s.clientId === c.id).map((s) => s.name).join(", ") || "no websites listed"}
+            <span className="hint"> · {c.carePlan}</span>
+          </div>
+        ))}
       </div>
 
       <div className="pf-controls" style={{ marginBottom: 10 }}>
@@ -71,13 +83,13 @@ function Body({ data, onRefresh }: { data: ClientDirectory; onRefresh: () => voi
 
       {view === "Websites" ? (
         <div className="panel" style={{ overflow: "auto" }}>
-          <table className="stable" style={{ minWidth: 860 }}>
+          <table className="stable" style={{ width: "100%", minWidth: 680 }}>
             <thead><tr><th>Website</th><th>Client</th><th>Platform</th><th>Status</th><th>SSL expires</th><th>Launched</th><th>Audits</th></tr></thead>
             <tbody>
               {sites.length === 0 && <tr><td colSpan={7} className="empty">No websites match.</td></tr>}
               {sites.map((s) => (
                 <tr key={s.id} style={{ verticalAlign: "top" }}>
-                  <td style={{ fontWeight: 700 }}>{s.url ? <a href={s.url} target="_blank" rel="noreferrer">{s.name} ↗</a> : s.name}</td>
+                  <td style={{ fontWeight: 700 }}>{s.url ? <a href={s.url} target="_blank" rel="noreferrer">{s.name} ↗</a> : s.name}{s.care && <div><span className="badge pr-ok">★ Care &amp; Protection</span></div>}</td>
                   <td>{s.client}</td>
                   <td>{s.cms || "–"}</td>
                   <td>{s.status || "–"}</td>
@@ -97,6 +109,7 @@ function Body({ data, onRefresh }: { data: ClientDirectory; onRefresh: () => voi
             return (
               <div key={c.id} className="card">
                 <div style={{ fontWeight: 800, color: "var(--gray900)" }}>{c.name}</div>
+                {c.carePlan && <div><span className="badge pr-ok">★ {c.carePlan}</span></div>}
                 {c.notes && <p className="card-sub">{c.notes}</p>}
                 <div className="card-lbl" style={{ marginTop: 10 }}>Contacts</div>
                 {c.contacts.length === 0 && <div className="card-sub">None listed</div>}

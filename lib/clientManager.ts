@@ -17,6 +17,8 @@ export class ClientManagerError extends Error {}
 type Raw = Record<string, unknown>;
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 const list = (v: unknown): Raw[] => (Array.isArray(v) ? (v.filter((x) => x && typeof x === "object") as Raw[]) : []);
+/** Same test the client manager uses to mark a client as on the plan. */
+const carePlan = (v: unknown) => (/care\s*(&|and)\s*protection/i.test(str(v)) ? str(v) : "");
 const note = (v: unknown) => (SENSITIVE_NOTE.test(str(v)) ? "" : str(v));
 
 async function getJson(path: string): Promise<Raw> {
@@ -78,6 +80,8 @@ export async function loadClientDirectory(): Promise<ClientDirectory> {
   const today = now.toISOString().slice(0, 10);
   const soon = new Date(now.getTime() + SOON_DAYS * 86_400_000).toISOString().slice(0, 10);
 
+  const onPlan = new Set(list(data.clients).filter((c) => carePlan(c.maintenanceAgreement)).map((c) => str(c.id)));
+
   const sites: ClientSite[] = list(data.websites).map((w) => {
     const sslExpires = isoDate(w.sslExpiration);
     const url = str(w.url);
@@ -93,6 +97,7 @@ export async function loadClientDirectory(): Promise<ClientDirectory> {
       sslExpires,
       ssl: sslState(str(w.sslExpiration), sslExpires, today, soon),
       audits: audits.get(str(w.id)) ?? [],
+      care: onPlan.has(str(w.clientId)),
     };
   });
 
@@ -101,6 +106,7 @@ export async function loadClientDirectory(): Promise<ClientDirectory> {
       id: str(c.id),
       name: str(c.name),
       notes: note(c.notes),
+      carePlan: carePlan(c.maintenanceAgreement),
       contacts: list(c.contacts).map((p) => ({
         id: str(p.id),
         name: str(p.name),

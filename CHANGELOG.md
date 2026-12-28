@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29 (c)
+
+### Added — Care & Protection on Clients & Websites
+- A list of clients on the Care & Protection Plan, a badge and filter in the website table, and a badge on client cards. Read from the client manager; it is switched on or off there.
+
 ## 2026-12-29 (b)
 
 ### Changed — Proposals
