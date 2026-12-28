@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-29
+
+### Added — Proposals
+- New page `/proposals` (`GET/POST/PATCH /api/proposals`): each proposal's request, targets, question and proposal deadlines, budget or value, who it is waiting on and the next step. Add and edit from the page; nothing is deleted.
+- Data lives in a new "Proposals" tab of the Google Sheet, first filled from email on Dec 29. Email is not read automatically.
+
 ## 2026-12-28
 
 ### Changed — Denver's Tasks

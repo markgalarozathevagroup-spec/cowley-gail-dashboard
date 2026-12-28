@@ -6,6 +6,7 @@ export const SHEET_TABS = {
   gailApproval: "Gail Approval",
   tasks: "December Tasks",
   calendar: "Campaign Calendar",
+  proposals: "Proposals",
   sales: "Sales by Customer Summary",
   functionFox: "Function Fox Hours",
 } as const;
@@ -25,6 +26,7 @@ export const NAV = [
     group: "Outreach",
     items: [
       { label: "Leads", href: "/leads", icon: "👥" },
+      { label: "Proposals", href: "/proposals", icon: "📝" },
       { label: "Campaign Calendar", href: "/campaign-calendar", icon: "📅" },
     ],
   },
@@ -43,6 +45,7 @@ export const PAGES: Record<string, { title: string; hint: string }> = {
   "/hubspot": { title: "HubSpot", hint: "Live CRM contacts and companies. Open a record to edit it" },
   "/sales-hours": { title: "Performance", hint: "Fees, hours and work performed from Function Fox timesheets, by week, month, quarter and year" },
   "/clients": { title: "Clients & Websites", hint: "Clients, contacts, websites, SSL dates and audits from the Cowley client manager" },
+  "/proposals": { title: "Proposals", hint: "Open proposals: what was requested, the targets and the deadlines" },
   "/leads": { title: "Leads", hint: "Click any row to view full lead details and approve or reject" },
   "/campaign-calendar": { title: "Campaign Calendar", hint: "Planned campaigns by segment and month" },
   "/documents": { title: "Document Library", hint: "Document links, purpose, and approval status for Gail" },
