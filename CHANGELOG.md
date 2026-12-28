@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-28
+
+### Changed — Denver's Tasks
+- New **Date added** column showing when each task was added (it was previously in small text under the task).
+
 ## 2026-12-23
 
 ### Added — Clients & Websites

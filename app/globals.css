@@ -444,3 +444,6 @@ body.dark .act-title { color: #f1f5f9; } body.dark .act-body { color: #dbe6e8; }
 .cl-line { font-size: 12.5px; margin-top: 6px; overflow-wrap: anywhere; }
 .cl-bad { background: #fee2e2; color: #b91c1c; }
 .cl-warn { background: #fef3c7; color: #92400e; }
+
+/* Task titles grow to fit their text (the rows attribute is the fallback). */
+.tt-title { field-sizing: content; }

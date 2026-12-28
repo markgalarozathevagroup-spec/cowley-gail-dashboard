@@ -84,12 +84,12 @@ function Body({ initial, today, onRefresh }: { initial: Task[]; today: string; o
 
       <datalist id="tt-owners">{owners.map((o) => <option key={o} value={o} />)}</datalist>
       <div className="panel" style={{ overflow: "auto" }}>
-        <table className="stable tt-table" style={{ tableLayout: "fixed", minWidth: 1020 }}>
+        <table className="stable tt-table" style={{ tableLayout: "fixed", minWidth: 1160 }}>
           <thead>
-            <tr><th style={{ width: 44 }} aria-label="Done" /><th>Task</th><th style={{ width: 112 }}>Owner</th><th style={{ width: 92 }}>Priority</th><th style={{ width: 142 }}>Due</th><th style={{ width: 124 }}>Status</th><th style={{ width: "24%" }}>Notes</th></tr>
+            <tr><th style={{ width: 44 }} aria-label="Done" /><th>Task</th><th style={{ width: 104 }}>Date added</th><th style={{ width: 112 }}>Owner</th><th style={{ width: 92 }}>Priority</th><th style={{ width: 142 }}>Due</th><th style={{ width: 124 }}>Status</th><th style={{ width: "18%" }}>Notes</th></tr>
           </thead>
           <tbody>
-            {visible.length === 0 && <tr><td colSpan={7} className="empty">{items.length === 0 ? "No tasks yet. Click “+ Add task” to create the first one." : "No tasks match this view."}</td></tr>}
+            {visible.length === 0 && <tr><td colSpan={8} className="empty">{items.length === 0 ? "No tasks yet. Click “+ Add task” to create the first one." : "No tasks match this view."}</td></tr>}
             {visible.map((t) => <Row key={t.row} task={t} today={today} onChange={replace} />)}
           </tbody>
         </table>
@@ -180,8 +180,9 @@ function Row({ task, today, onChange }: { task: Task; today: string; onChange: (
       <td>
         <textarea className="tt-in tt-title" aria-label={`Task ${task.id}`} rows={Math.max(1, Math.ceil(d.task.length / 46))} maxLength={200} value={d.task} disabled={busy} onChange={(e) => setD({ ...d, task: e.target.value.replace(/\n/g, " ") })} onBlur={() => blur("task")} />
         <textarea className="tt-in tt-details" aria-label={`Details for ${task.task}`} rows={d.details ? Math.min(12, Math.ceil(d.details.length / 52) + 1) : 1} maxLength={2000} placeholder="Add details…" value={d.details} disabled={busy} onChange={(e) => setD({ ...d, details: e.target.value })} onBlur={() => blur("details")} />
-        <div className="hint" style={{ fontSize: 10.5 }}>{task.id} · added {fmtDate(task.added)}{task.completedOn ? ` · ${task.status === "Closed" ? "closed" : "completed"} ${fmtDate(task.completedOn)}` : ""}</div>
+        <div className="hint" style={{ fontSize: 10.5 }}>{task.id}{task.completedOn ? ` · ${task.status === "Closed" ? "closed" : "completed"} ${fmtDate(task.completedOn)}` : ""}</div>
       </td>
+      <td style={{ whiteSpace: "nowrap", fontSize: 12.5 }}>{task.added ? fmtDate(task.added) : "–"}</td>
       <td><input className="tt-in" list="tt-owners" aria-label={`Owner of ${task.task}`} maxLength={60} placeholder="Unassigned" value={d.owner} disabled={busy} onChange={(e) => setD({ ...d, owner: e.target.value })} onBlur={() => blur("owner")} /></td>
       <td>
         <select className={`status-sel tt-pri tt-pri-${task.priority.toLowerCase()}`} aria-label={`Priority of ${task.task}`} disabled={busy} value={task.priority} onChange={(e) => void save({ priority: e.target.value as TaskPriority })}>
