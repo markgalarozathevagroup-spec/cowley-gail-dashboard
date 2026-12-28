@@ -461,3 +461,5 @@ body.dark .act-title { color: #f1f5f9; } body.dark .act-body { color: #dbe6e8; }
 .pr-more { margin: 4px 0 8px; }
 .pr-more summary { cursor: pointer; font-size: 12.5px; font-weight: 700; color: var(--brand-ink); margin-bottom: 8px; }
 .pr-clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.tt-sort { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; white-space: nowrap; }
+.tt-sort:hover, .tt-sort.on { color: var(--text, inherit); text-decoration: underline; }

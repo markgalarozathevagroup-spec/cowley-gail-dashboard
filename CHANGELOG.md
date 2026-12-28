@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29 (d)
+
+### Added — sorting by date on Denver's Tasks
+- A sort menu and clickable **Date added** and **Due** headers: newest or oldest first, earliest or latest due. Tasks with no due date stay at the bottom. The default order (priority, then due date) is unchanged.
+
 ## 2026-12-29 (c)
 
 ### Added — Care & Protection on Clients & Websites

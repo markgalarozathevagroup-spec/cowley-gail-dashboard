@@ -13,6 +13,15 @@ const FILTERS: Filter[] = ["Open", "To Do", "In Progress", "Completed", "Closed"
 const PRIORITY_RANK: Record<TaskPriority, number> = { High: 0, Normal: 1, Low: 2 };
 const DEFAULT_OWNERS = ["Denver"];
 
+type Sort = "priority" | "added-desc" | "added-asc" | "due-asc" | "due-desc";
+const SORTS: { value: Sort; label: string }[] = [
+  { value: "priority", label: "Sort: Priority, then due date" },
+  { value: "added-desc", label: "Date added: newest first" },
+  { value: "added-asc", label: "Date added: oldest first" },
+  { value: "due-asc", label: "Due date: earliest first" },
+  { value: "due-desc", label: "Due date: latest first" },
+];
+
 export default function TaskTracker() {
   const { state, retry } = useApi<{ items: Task[]; today: string }>("/api/tasks", "Tasks");
   return (
@@ -31,11 +40,23 @@ function sortTasks(a: Task, b: Task) {
   return PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] || (a.due || "9999").localeCompare(b.due || "9999") || a.row - b.row;
 }
 
+/** Sort by one date in either direction. Tasks without that date always go last. */
+function sortByDate(sort: Sort) {
+  if (sort === "priority") return sortTasks;
+  const [key, dir] = sort.split("-") as ["added" | "due", "asc" | "desc"];
+  const sign = dir === "asc" ? 1 : -1;
+  return (a: Task, b: Task) => {
+    if (!a[key] || !b[key]) return a[key] ? -1 : b[key] ? 1 : a.row - b.row;
+    return sign * (a[key].localeCompare(b[key]) || a.row - b.row);
+  };
+}
+
 function Body({ initial, today, onRefresh }: { initial: Task[]; today: string; onRefresh: () => void }) {
   const [items, setItems] = useState(initial);
   const [filter, setFilter] = useState<Filter>("Open");
   const [owner, setOwner] = useState("All");
   const [q, setQ] = useState("");
+  const [sort, setSort] = useState<Sort>("priority");
   const [adding, setAdding] = useState(initial.length === 0);
 
   const owners = useMemo(() => [...new Set([...DEFAULT_OWNERS, ...items.map((i) => i.owner).filter(Boolean)])].sort(), [items]);
@@ -48,7 +69,7 @@ function Body({ initial, today, onRefresh }: { initial: Task[]; today: string; o
     .filter((i) => (filter === "All" ? true : filter === "Open" ? isOpenStatus(i.status) : i.status === filter))
     .filter((i) => owner === "All" || (owner === "Unassigned" ? !i.owner : i.owner === owner))
     .filter((i) => !needle || [i.task, i.details, i.owner, i.notes, i.id].some((x) => x.toLowerCase().includes(needle)))
-    .sort(sortTasks);
+    .sort(sortByDate(sort));
   const replace = (t: Task) => setItems((xs) => xs.map((x) => (x.row === t.row ? t : x)));
 
   return (
@@ -75,6 +96,9 @@ function Body({ initial, today, onRefresh }: { initial: Task[]; today: string; o
           <option value="Unassigned">Unassigned</option>
         </select>
         <input className="search" type="search" placeholder="Search tasks…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search tasks" />
+        <select className="pill-sel" style={{ marginLeft: 0 }} aria-label="Sort tasks" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+          {SORTS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
         <span className="spacer" />
         <button className="mini-btn" style={{ marginTop: 0 }} onClick={onRefresh} title="Reload the latest tasks from the sheet">↻ Refresh</button>
         <button className="btn" onClick={() => setAdding(!adding)} aria-expanded={adding}>{adding ? "Close form" : "+ Add task"}</button>
@@ -86,7 +110,7 @@ function Body({ initial, today, onRefresh }: { initial: Task[]; today: string; o
       <div className="panel" style={{ overflow: "auto" }}>
         <table className="stable tt-table" style={{ tableLayout: "fixed", minWidth: 1160 }}>
           <thead>
-            <tr><th style={{ width: 44 }} aria-label="Done" /><th>Task</th><th style={{ width: 104 }}>Date added</th><th style={{ width: 112 }}>Owner</th><th style={{ width: 92 }}>Priority</th><th style={{ width: 142 }}>Due</th><th style={{ width: 124 }}>Status</th><th style={{ width: "18%" }}>Notes</th></tr>
+            <tr><th style={{ width: 44 }} aria-label="Done" /><th>Task</th><SortTh label="Date added" column="added" width={104} first="desc" sort={sort} onSort={setSort} /><th style={{ width: 112 }}>Owner</th><th style={{ width: 92 }}>Priority</th><SortTh label="Due" column="due" width={142} first="asc" sort={sort} onSort={setSort} /><th style={{ width: 124 }}>Status</th><th style={{ width: "18%" }}>Notes</th></tr>
           </thead>
           <tbody>
             {visible.length === 0 && <tr><td colSpan={8} className="empty">{items.length === 0 ? "No tasks yet. Click “+ Add task” to create the first one." : "No tasks match this view."}</td></tr>}
@@ -96,6 +120,19 @@ function Body({ initial, today, onRefresh }: { initial: Task[]; today: string; o
       </div>
       <p className="hint" style={{ margin: "8px 2px 0" }}>Tasks are never deleted. Mark a task <b>Completed</b> when the work is done, or <b>Closed</b> when it is no longer needed. Anyone with the dashboard password can edit tasks, and the sheet keeps a record of when each task was last updated.</p>
     </>
+  );
+}
+
+/** Column header that sorts by its date; click again to reverse. */
+function SortTh({ label, column, width, first, sort, onSort }: { label: string; column: "added" | "due"; width: number; first: "asc" | "desc"; sort: Sort; onSort: (s: Sort) => void }) {
+  const dir = sort.startsWith(`${column}-`) ? sort.slice(column.length + 1) : "";
+  const next = dir ? (dir === "asc" ? "desc" : "asc") : first;
+  return (
+    <th style={{ width }} aria-sort={dir === "asc" ? "ascending" : dir === "desc" ? "descending" : "none"}>
+      <button type="button" className={`tt-sort${dir ? " on" : ""}`} title={`Sort by ${label.toLowerCase()}`} onClick={() => onSort(`${column}-${next}`)}>
+        {label} <span aria-hidden="true">{dir === "asc" ? "▲" : dir === "desc" ? "▼" : "↕"}</span>
+      </button>
+    </th>
   );
 }
 
