@@ -458,3 +458,6 @@ body.dark .act-title { color: #f1f5f9; } body.dark .act-body { color: #dbe6e8; }
 .pr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 8px; }
 .pr-text { font-size: 13px; white-space: pre-line; margin-top: 3px; }
 .pr-ok { background: var(--brand-lt); color: var(--brand-ink); }
+.pr-more { margin: 4px 0 8px; }
+.pr-more summary { cursor: pointer; font-size: 12.5px; font-weight: 700; color: var(--brand-ink); margin-bottom: 8px; }
+.pr-clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }

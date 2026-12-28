@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { PROPOSAL_STATUSES, isOpenProposal, type Proposal } from "@/lib/proposalTypes";
+import { PROPOSAL_STATUSES, daysUntil, isOpenProposal, type Proposal } from "@/lib/proposalTypes";
 import { fmtDate, fmtInt } from "@/lib/formatters";
 import { sendJson } from "@/lib/sendJson";
 import { useApi } from "@/lib/useApi";
@@ -19,7 +19,6 @@ export default function Proposals() {
   );
 }
 
-const daysUntil = (iso: string, today: string) => Math.round((Date.parse(iso) - Date.parse(today)) / 86_400_000);
 /** The next date still ahead (questions or proposal), else the proposal date. */
 const nextDate = (p: Proposal, today: string) => [p.questionsDue, p.due].filter((d) => d && d >= today).sort()[0] ?? p.due;
 
@@ -98,17 +97,26 @@ function Card({ p, today, onChange }: { p: Proposal; today: string; onChange: (p
         <div><div className="card-lbl">Waiting on</div><div className="pr-text">{p.waiting || "–"}</div></div>
         <div><div className="card-lbl">Next step</div><div className="pr-text">{p.next || "–"}</div></div>
       </div>
+      {(p.requirements || p.dates) && (
+        <details className="pr-more">
+          <summary>What the proposal must include and key dates</summary>
+          <div className="pr-grid">
+            <div><div className="card-lbl">Must include</div><div className="pr-text">{p.requirements || "–"}</div></div>
+            <div><div className="card-lbl">Key dates</div><div className="pr-text">{p.dates || "–"}</div></div>
+          </div>
+        </details>
+      )}
       {(p.contact || p.source) && <div className="card-sub">{p.contact ? `Contact: ${p.contact}` : ""}{p.contact && p.source ? " · " : ""}{p.source ? `Source: ${p.source}` : ""}</div>}
     </article>
   );
 }
 
-const LONG = [["request", "Request"], ["targets", "Targets"], ["waiting", "Waiting on"], ["next", "Next step"]] as const;
+const LONG = [["request", "Request"], ["targets", "Targets"], ["waiting", "Waiting on"], ["next", "Next step"], ["requirements", "Proposal must include"], ["dates", "Key dates"]] as const;
 
 function Form({ proposal, onDone, onCancel }: { proposal?: Proposal; onDone: (p: Proposal) => void; onCancel: () => void }) {
   const [f, setF] = useState(() => {
     const k = (key: keyof Proposal) => String(proposal?.[key] ?? "");
-    return { name: k("name"), client: k("client"), status: k("status") || "Drafting", questionsDue: k("questionsDue"), due: k("due"), value: k("value"), request: k("request"), targets: k("targets"), waiting: k("waiting"), next: k("next"), contact: k("contact") };
+    return { name: k("name"), client: k("client"), status: k("status") || "Drafting", questionsDue: k("questionsDue"), due: k("due"), value: k("value"), request: k("request"), targets: k("targets"), waiting: k("waiting"), next: k("next"), requirements: k("requirements"), dates: k("dates"), contact: k("contact") };
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

@@ -18,8 +18,11 @@ export const PROPOSAL_COLUMNS = [
   { key: "contact", header: "Contact" },
   { key: "source", header: "Source" },
   { key: "updated", header: "Last Updated" },
+  { key: "requirements", header: "Proposal Must Include" },
+  { key: "dates", header: "Key Dates" },
 ] as const;
 
 export type ProposalKey = (typeof PROPOSAL_COLUMNS)[number]["key"];
 export type Proposal = Record<ProposalKey, string> & { row: number };
 export type ProposalFields = Partial<Record<Exclude<ProposalKey, "id" | "updated">, string>>;
+export const daysUntil = (iso: string, today: string) => Math.round((Date.parse(iso) - Date.parse(today)) / 86_400_000);

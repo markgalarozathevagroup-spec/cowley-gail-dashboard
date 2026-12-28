@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-29 (b)
+
+### Changed — Proposals
+- Overview now has a Proposals panel: active proposals with due date, budget, status and who they are waiting on.
+- Two new fields, "Proposal Must Include" and "Key Dates", and sheet entries filled in from the proposal files attached to email.
+
 ## 2026-12-29
 
 ### Added — Proposals
