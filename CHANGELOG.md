@@ -3,7 +3,8 @@
 ## 2026-12-29 (e)
 
 ### Added — SOPs
-- New page `/sops` (`GET/POST/PATCH /api/sops`): each SOP's title, purpose, document link and approval status. Data lives in a new "SOPs" tab of the Google Sheet. The dashboard stores the link only; who can open the document is set in Google Docs.
+- New page `/sops`: SOPs listed as cards; open one to read it with section shortcuts and tables, change its approval status, edit its text, and leave comments (on a section or on selected text) that can be resolved.
+- `GET/POST/PATCH /api/sops` and `/api/sops/comments`. Data lives in the new "SOPs" and "SOP Comments" tabs of the Google Sheet. The text is a copy kept in the sheet; changes to the source Google Doc are not pulled in automatically.
 
 ## 2026-12-29 (d)
 

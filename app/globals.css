@@ -463,3 +463,39 @@ body.dark .act-title { color: #f1f5f9; } body.dark .act-body { color: #dbe6e8; }
 .pr-clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .tt-sort { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; white-space: nowrap; }
 .tt-sort:hover, .tt-sort.on { color: var(--text, inherit); text-decoration: underline; }
+.sop-list { display: grid; gap: 12px; }
+.sop-card { display: grid; gap: 4px; text-decoration: none; color: inherit; }
+.sop-card:hover, .sop-card:focus-visible { border-color: var(--brand-ink); }
+.sop-kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--subtext); }
+.sop-name { font-size: 16px; font-weight: 800; }
+.sop-purpose { font-size: 12.5px; }
+.sop-layout { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 14px; align-items: start; }
+@media (max-width: 1000px) { .sop-layout { grid-template-columns: minmax(0, 1fr); } }
+.sop-doc { font-size: 13.5px; line-height: 1.6; }
+.sop-doc h2 { font-size: 20px; margin: 0 0 4px; }
+.sop-doc h3 { font-size: 15px; margin: 0 0 8px; }
+.sop-doc h4 { font-size: 13.5px; margin: 14px 0 4px; }
+.sop-doc p { margin: 0 0 10px; }
+.sop-doc ul, .sop-doc ol { margin: 0 0 10px; padding-left: 20px; }
+.sop-doc section { border-top: 1px solid var(--border); padding-top: 14px; margin-top: 14px; scroll-margin-top: 8px; }
+.sop-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+.sop-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.sop-chips button { border: 0; border-radius: 999px; background: var(--brand-lt); color: var(--navy); font-size: 11.5px; font-weight: 700; padding: 5px 10px; cursor: pointer; }
+.sop-say { border: 0; background: none; cursor: pointer; opacity: 0.45; font-size: 12px; }
+.sop-say:hover, .sop-say:focus-visible { opacity: 1; }
+.sop-table { overflow-x: auto; margin: 0 0 12px; }
+.sop-table table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.sop-table th, .sop-table td { border: 1px solid var(--border); padding: 6px 9px; text-align: left; vertical-align: top; }
+.sop-table th { background: var(--brand-lt); }
+.sop-edit { display: grid; gap: 8px; margin-bottom: 10px; }
+.sop-edit label { display: grid; gap: 4px; font-size: 12px; font-weight: 700; }
+.sop-comments { position: sticky; top: 0; font-size: 12.5px; max-height: calc(100vh - 160px); overflow: auto; }
+.sop-comments-head { display: flex; align-items: center; gap: 8px; }
+.sop-comments-head label { margin-left: auto; }
+.sop-comments blockquote { margin: 4px 0; padding-left: 8px; border-left: 3px solid var(--brand); color: var(--subtext); }
+.sop-comment { border-top: 1px solid var(--border); padding: 10px 0; }
+body.dark .sop-chips button, body.dark .sop-table th { background: #314149; color: #e8f1f2; }
+body.dark .sop-table th, body.dark .sop-table td, body.dark .sop-doc section, body.dark .sop-comment { border-color: #3b4b52; }
+.sop-doc ul { list-style: disc; }
+.sop-doc ol { list-style: decimal; }
+.sop-doc h2, .sop-doc h3, .sop-doc h4 { font-weight: 800; }
