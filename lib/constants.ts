@@ -3,6 +3,7 @@ export const SHEET_TABS = {
   leads: "Leads",
   hubspot: "Hubspot",
   documents: "Documents",
+  sops: "SOPs",
   gailApproval: "Gail Approval",
   tasks: "December Tasks",
   calendar: "Campaign Calendar",
@@ -34,6 +35,7 @@ export const NAV = [
     group: "Documents",
     items: [
       { label: "Document Library", href: "/documents", icon: "📄" },
+      { label: "SOPs", href: "/sops", icon: "📘" },
       { label: "Denver's Tasks", href: "/tasks", icon: "✅" },
     ],
   },
@@ -49,6 +51,7 @@ export const PAGES: Record<string, { title: string; hint: string }> = {
   "/leads": { title: "Leads", hint: "Click any row to view full lead details and approve or reject" },
   "/campaign-calendar": { title: "Campaign Calendar", hint: "Planned campaigns by segment and month" },
   "/documents": { title: "Document Library", hint: "Document links, purpose, and approval status for Gail" },
+  "/sops": { title: "SOPs", hint: "Standard operating procedures: what each one covers, its link and approval status" },
   "/tasks": { title: "Denver's Tasks", hint: "Add tasks, assign an owner and due date, and mark them completed or closed" },
 };
 

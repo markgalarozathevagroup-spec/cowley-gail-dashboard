@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-29 (e)
+
+### Added — SOPs
+- New page `/sops` (`GET/POST/PATCH /api/sops`): each SOP's title, purpose, document link and approval status. Data lives in a new "SOPs" tab of the Google Sheet. The dashboard stores the link only; who can open the document is set in Google Docs.
+
 ## 2026-12-29 (d)
 
 ### Added — sorting by date on Denver's Tasks
